@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090D16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FitTrack 2027" />
+  <title>FitTrack 2027 — Progressive Home Workout & Indian Diet Tracker</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      background-color: #090D16;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 1024px) {
+      body { padding-bottom: 2.5rem; }
+    }
+    h1, h2, h3, h4, .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090D16; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+
+    .card-bg { background-color: #111827; }
+    .card-inner { background-color: #0B1120; }
+    .tab-panel { display: none; animation: fadeSlide 0.2s ease-out; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .mini-anim-box {
+      width: 96px;
+      height: 72px;
+      background: #060a14;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .mini-anim-box:hover {
+      border-color: #10B981;
+      transform: scale(1.03);
+    }
+    .live-dot { animation: blink 1.4s infinite; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .active-ex-card {
+      border-color: rgba(16, 185, 129, 0.75) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35), 0 10px 25px -10px rgba(16, 185, 129, 0.25);
+    }
+    .bottom-nav-safe {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="card-bg border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirm</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-300 mb-6">Are you sure?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">Cancel</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup / Restore / Settings Modal -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="card-bg border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+            <i class="fa-solid fa-database"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Data & App Options</h3>
+            <p class="text-[11px] text-slate-400">Auto-saved permanently on this device</p>
+          </div>
+        </div>
+        <button onclick="closeBackupModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2.5">
+        <button onclick="exportBackupJSON()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-between transition">
+          <span><i class="fa-solid fa-download mr-2"></i>Export Backup (JSON File)</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        </button>
+
+        <label class="w-full py-2.5 px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-bold flex items-center justify-between cursor-pointer transition">
+          <span><i class="fa-solid fa-upload mr-2"></i>Import / Restore JSON Backup</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)" />
+        </label>
+
+        <div class="border-t border-slate-800 my-1"></div>
+
+        <button onclick="loadSampleData(); closeBackupModal();" class="w-full py-2.5 px-4 rounded-xl card-inner hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-between transition">
+          <span><i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-2"></i>Load Sample Data (Jan–Mar 2027)</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        </button>
+
+        <button onclick="closeBackupModal(); promptResetAll();" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center justify-between transition">
+          <span><i class="fa-solid fa-rotate-left mr-2"></i>Reset All 2027 Data</span>
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive 60 FPS Exercise Demo Modal -->
+  <div id="demo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
+    <div class="card-bg border border-slate-700/80 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="demo-muscle-tag" class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">Shoulders</span>
+            <span id="demo-level-tag" class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-bold">Lvl 1</span>
+            <span id="demo-sets-tag" class="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold">3 × 10</span>
+          </div>
+          <h3 id="demo-title" class="text-xl font-extrabold text-white mt-1.5">Exercise Name</h3>
+        </div>
+        <button onclick="closeDemoModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="relative bg-[#060a14] border border-slate-800 rounded-2xl overflow-hidden flex items-center justify-center">
+        <canvas id="demo-canvas" width="340" height="240" class="w-full max-w-[340px] h-auto block"></canvas>
+        <div class="absolute top-2.5 left-3 flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-900/85 border border-slate-700/70 text-[10px] font-bold text-emerald-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> 60 FPS FORM
+        </div>
+        <div id="demo-speed-badge" class="absolute top-2.5 right-3 px-2 py-0.5 rounded-md bg-slate-900/85 border border-slate-700/70 text-[10px] font-bold text-cyan-300">
+          1x Normal
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 card-inner border border-slate-800 rounded-xl p-2.5">
+        <button id="demo-play-btn" onclick="toggleDemoPlay()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5">
+          <i class="fa-solid fa-pause"></i> Pause
+        </button>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 font-semibold mr-1">Speed:</span>
+          <button onclick="setDemoSpeed(0.5)" data-speed="0.5" class="demo-speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300">0.5x</button>
+          <button onclick="setDemoSpeed(1)" data-speed="1" class="demo-speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-cyan-500 text-slate-950">1x</button>
+          <button onclick="setDemoSpeed(1.5)" data-speed="1.5" class="demo-speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300">1.5x</button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="card-inner border border-slate-800 rounded-xl p-3.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">
+            <i class="fa-solid fa-bullseye mr-1"></i> Form & Execution Cues
+          </h4>
+          <ul id="demo-cues" class="space-y-1 text-xs sm:text-sm text-slate-300 list-disc list-inside"></ul>
+        </div>
+        <div class="bg-cyan-500/10 border border-cyan-500/25 rounded-xl p-3 flex items-start gap-2.5">
+          <i class="fa-solid fa-wind text-cyan-400 mt-0.5"></i>
+          <p class="text-xs text-slate-200"><span class="font-bold text-cyan-300">Breathing:</span> <span id="demo-breathing"></span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Auto Rest Timer Bar -->
+  <div id="floating-rest-bar" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 hidden w-[92%] max-w-md bg-slate-900/95 backdrop-blur-md border border-cyan-500/50 rounded-2xl p-3.5 shadow-2xl shadow-cyan-500/20">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-hourglass-half"></i>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Rest Before Next Exercise</p>
+          <p id="rest-countdown-text" class="text-lg font-extrabold font-mono text-white leading-tight">60s</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="addRestSeconds(15)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">+15s</button>
+        <button onclick="skipRestTimer()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">Skip Rest →</button>
+      </div>
+    </div>
+    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+      <div id="rest-progress-fill" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 100%"></div>
+    </div>
+  </div>
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-30 bg-[#090D16]/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <i class="fa-solid fa-dumbbell text-slate-950 text-base sm:text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-none">
+              FitTrack <span class="text-emerald-400">2027</span>
+            </h1>
+            <span class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold">
+              AUTO-SAVE
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5">Home Workout & Indian Diet Tracker</p>
+        </div>
+      </div>
+
+      <!-- Desktop 5-Tab Nav -->
+      <nav class="hidden lg:flex items-center card-bg p-1 rounded-xl border border-slate-800">
+        <button data-tab="today" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-bolt"></i> Today
+        </button>
+        <button data-tab="dashboard" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-chart-line"></i> Dashboard
+        </button>
+        <button data-tab="calendar" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-calendar-days"></i> 2027 Calendar
+        </button>
+        <button data-tab="plan" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-layer-group"></i> 12M Plan
+        </button>
+        <button data-tab="diet" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-bowl-food"></i> Diet
+        </button>
+      </nav>
+
+      <!-- Quick Actions -->
+      <div class="flex items-center gap-2">
+        <button onclick="openBackupModal()" class="px-3 py-1.5 rounded-xl card-bg hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5" title="Backup, Restore, Sample Data & Reset">
+          <i class="fa-solid fa-sliders text-cyan-400"></i> <span class="hidden sm:inline">Backup / Data</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-4 sm:pt-5 space-y-5">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: TODAY (GUIDED "DONE ✓ & NEXT →" AUTO-UPDATE WORKOUT FLOW)    -->
+    <!-- =================================================================== -->
+    <section id="tab-today" class="tab-panel active space-y-4">
+      <!-- Date Navigator & Split Header -->
+      <div class="card-bg border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-prev-day" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-xs font-bold transition flex items-center gap-1.5 min-h-[38px]">
+              <i class="fa-solid fa-chevron-left"></i> <span>Prev Day</span>
+            </button>
+            <input type="date" id="today-date-picker" min="2027-01-01" max="2027-12-31" class="card-inner border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-emerald-500 min-h-[38px]" />
+            <button type="button" id="btn-next-day" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-xs font-bold transition flex items-center gap-1.5 min-h-[38px]">
+              <span>Next Day</span> <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <button type="button" id="btn-jump-default" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition active:scale-95 min-h-[38px]">
+              1 Jan
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="today-phase-pill" class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">Phase 1 • Week 1</span>
+            <span id="today-deload-pill" class="hidden px-2.5 py-1 rounded-full bg-violet-500/20 border border-violet-500/40 text-violet-300 text-[11px] font-bold">DELOAD WEEK</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <p id="today-day-label" class="text-xs font-bold uppercase tracking-wider text-cyan-400">Friday, 1 January 2027</p>
+            <h2 id="today-split-title" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Back & Full 6-Pack Core</h2>
+            <p id="today-micro-rule" class="text-xs text-slate-400 mt-0.5">Base Sets × Reps • 60s Rest</p>
+          </div>
+
+          <!-- Compact Built-in Workout Timer -->
+          <div class="card-inner border border-slate-800 rounded-xl p-2.5 flex items-center gap-3 self-start md:self-center">
+            <div class="px-2">
+              <p class="text-[10px] font-bold uppercase text-slate-400">Session Timer</p>
+              <p id="today-sw-display" class="text-lg font-extrabold font-mono text-white leading-tight">00:00</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="today-sw-toggle" onclick="toggleSessionTimer()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+                <i class="fa-solid fa-play"></i> Start
+              </button>
+              <button onclick="resetSessionTimer()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs transition" title="Reset Timer">
+                <i class="fa-solid fa-rotate-left"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Auto-Updating Daily Stats & Progress Bar -->
+        <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-slate-800/80">
+          <div class="card-inner border border-slate-800 rounded-xl p-3 text-center">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Exercises Done</p>
+            <p id="today-done-stat" class="text-base sm:text-lg font-extrabold text-emerald-400">0 / 5</p>
+          </div>
+          <div class="card-inner border border-slate-800 rounded-xl p-3 text-center">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Calories Burned</p>
+            <p id="today-cal-stat" class="text-base sm:text-lg font-extrabold text-amber-400">0 <span class="text-[11px] font-normal text-slate-400">kcal</span></p>
+          </div>
+          <div class="card-inner border border-slate-800 rounded-xl p-3 text-center">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Active Time</p>
+            <p id="today-min-stat" class="text-base sm:text-lg font-extrabold text-cyan-400">0 <span class="text-[11px] font-normal text-slate-400">min</span></p>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-slate-400">Today's Auto-Saved Progress</span>
+            <span id="today-pct-text" class="text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 card-inner rounded-full overflow-hidden border border-slate-800">
+            <div id="today-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workout Complete Banner (Auto-shows when 100% Done) -->
+      <div id="today-complete-banner" class="hidden bg-emerald-500/15 border border-emerald-500/50 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/30">
+            <i class="fa-solid fa-trophy text-xl"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-white">Workout Complete! Daily log auto-saved</h3>
+            <p class="text-xs text-emerald-200 mt-0.5">Your calories, active time, streak & 2027 calendar are updated.</p>
+          </div>
+        </div>
+        <button onclick="shiftTodayDate(1)" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition shrink-0 flex items-center justify-center gap-1.5">
+          Preview Tomorrow's Workout <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+
+      <!-- Guided Exercise Cards List -->
+      <div id="today-exercises-list" class="space-y-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: DASHBOARD & CHARTS                                           -->
+    <!-- =================================================================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-5">
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="card-bg border border-slate-800 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-bolt text-lg"></i>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400 font-medium">Current Streak</p>
+            <p id="kpi-streak" class="text-xl sm:text-2xl font-extrabold text-white">0 <span class="text-xs font-normal text-slate-400">days</span></p>
+          </div>
+        </div>
+        <div class="card-bg border border-slate-800 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-circle-check text-lg"></i>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400 font-medium">Total Days Logged</p>
+            <p id="kpi-days" class="text-xl sm:text-2xl font-extrabold text-white">0</p>
+          </div>
+        </div>
+        <div class="card-bg border border-slate-800 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-fire-flame-curved text-lg"></i>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400 font-medium">Total Calories</p>
+            <p id="kpi-calories" class="text-xl sm:text-2xl font-extrabold text-white">0 <span class="text-xs font-normal text-slate-400">kcal</span></p>
+          </div>
+        </div>
+        <div class="card-bg border border-slate-800 rounded-2xl p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-stopwatch text-lg"></i>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400 font-medium">Total Minutes</p>
+            <p id="kpi-time" class="text-xl sm:text-2xl font-extrabold text-white">0 <span class="text-xs font-normal text-slate-400">mins</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Calories Burned Chart (Switchable: 7D / Month / 12M) -->
+      <div class="card-bg border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white">Calories Burned Analytics</h3>
+            <p id="cal-chart-sub" class="text-xs text-slate-400">Switch between Last 7 Days, Selected Month, or All 12 Months</p>
+          </div>
+          <div class="flex card-inner p-1 rounded-xl border border-slate-800 self-start sm:self-center">
+            <button onclick="setChartRange('7d')" data-range="7d" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Last 7D</button>
+            <button onclick="setChartRange('month')" data-range="month" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Month</button>
+            <button onclick="setChartRange('12m')" data-range="12m" class="chart-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">All 12M</button>
+          </div>
+        </div>
+        <div id="calories-chart-box" class="w-full overflow-x-auto"></div>
+      </div>
+
+      <!-- Duration Chart + Muscle Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-bg border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div>
+            <h3 class="text-base font-bold text-white">Workout Duration (Minutes)</h3>
+            <p class="text-xs text-slate-400">Recent active training sessions</p>
+          </div>
+          <div id="duration-chart-box" class="w-full overflow-x-auto"></div>
+        </div>
+
+        <div class="card-bg border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div>
+            <h3 class="text-base font-bold text-white">Muscle Group & Completion Breakdown</h3>
+            <p class="text-xs text-slate-400">Completed exercises across your 5 core target zones</p>
+          </div>
+          <div id="muscle-breakdown-box" class="space-y-3 pt-1"></div>
+        </div>
+      </div>
+
+      <!-- Recent Workout History -->
+      <div class="card-bg border border-slate-800 rounded-2xl p-5 space-y-3">
+        <h3 class="text-base font-bold text-white">Recent Workout History</h3>
+        <div id="recent-history-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: ALL 12 MONTHS 2027 CALENDAR                                  -->
+    <!-- =================================================================== -->
+    <section id="tab-calendar" class="tab-panel space-y-5">
+      <!-- 12-Month Mini Heatmap Overview -->
+      <div class="card-bg border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-white uppercase tracking-wider">2027 All 12 Months Heatmap</h2>
+          <span class="text-[11px] text-slate-400">Tap any month</span>
+        </div>
+        <div id="cal-12m-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-12 gap-2"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Main Month Calendar -->
+        <div class="lg:col-span-2 card-bg border border-slate-800 rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2">
+              <button onclick="changeCalMonth(-1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+              </button>
+              <select id="cal-month-dropdown" onchange="setCalMonth(Number(this.value))" class="card-inner border border-slate-700 rounded-xl px-3.5 py-2 text-sm font-extrabold text-white focus:outline-none focus:border-emerald-500"></select>
+              <button onclick="changeCalMonth(1)" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Completed</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Partial</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-violet-500/70"></span> Recovery</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-bold uppercase text-slate-400 mb-2">
+            <div class="text-violet-400">Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <!-- Day Inspector -->
+        <div id="cal-inspector" class="card-bg border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: 12-MONTH PLAN (4 PHASES, 52 WEEKS, DELOADS, LIVE ANIMATIONS) -->
+    <!-- =================================================================== -->
+    <section id="tab-plan" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="phase-cards"></div>
+
+      <div class="card-bg border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Month (2027)</label>
+            <select id="plan-month-select" class="card-inner border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-500"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Week (1–52)</label>
+            <select id="plan-week-select" class="card-inner border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-500"></select>
+          </div>
+        </div>
+        <div id="plan-week-progression" class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 text-xs text-emerald-200 font-semibold"></div>
+      </div>
+
+      <div id="plan-day-pills" class="flex flex-wrap gap-2"></div>
+      <div id="plan-day-content"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5: BODYWEIGHT-ADAPTIVE INDIAN DIET PLAN                         -->
+    <!-- =================================================================== -->
+    <section id="tab-diet" class="tab-panel space-y-5">
+      <div class="card-bg border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-xl font-extrabold text-white">Indian Lean-Bulk Diet Plan</h2>
+              <span id="diet-date-badge" class="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold">2027-01-01</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Home-cooked meals + easy non-messy tiffin/travel snacks</p>
+          </div>
+          <div class="flex card-inner p-1 rounded-xl border border-slate-800 self-start lg:self-center">
+            <button data-diet="veg" class="diet-btn px-4 py-2 rounded-lg text-xs font-bold transition">Veg</button>
+            <button data-diet="egg" class="diet-btn px-4 py-2 rounded-lg text-xs font-bold transition">Eggetarian</button>
+            <button data-diet="nonveg" class="diet-btn px-4 py-2 rounded-lg text-xs font-bold transition">Non-Veg</button>
+          </div>
+        </div>
+
+        <!-- Sun–Sat Day Rotation Selector -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div id="diet-day-pills" class="flex flex-wrap gap-1.5"></div>
+          <span id="diet-day-focus" class="px-2.5 py-1 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[11px] font-bold"></span>
+        </div>
+
+        <!-- Bodyweight Slider (45 - 90 kg) -->
+        <div class="card-inner border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex-1">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="bw-slider" class="text-xs font-bold text-slate-300">Your Bodyweight</label>
+              <span id="bw-value" class="text-sm font-extrabold text-emerald-400">58 kg</span>
+            </div>
+            <input type="range" id="bw-slider" min="45" max="90" value="58" class="w-full accent-emerald-500 cursor-pointer" />
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="bg-amber-500/10 border border-amber-500/25 rounded-xl px-3.5 py-2 text-center">
+              <p class="text-[10px] font-bold uppercase text-amber-300">Daily Target</p>
+              <p id="target-kcal-lbl" class="text-sm font-extrabold text-white">2,430 kcal</p>
+            </div>
+            <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-xl px-3.5 py-2 text-center">
+              <p class="text-[10px] font-bold uppercase text-emerald-300">Protein Goal</p>
+              <p id="target-pro-lbl" class="text-sm font-extrabold text-white">99 g</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diet Compliance Progress Bars -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-cyan-300">Diet Compliance</span>
+              <span id="diet-comp-text" class="text-white">0 / 5 meals</span>
+            </div>
+            <div class="w-full h-2 card-inner rounded-full overflow-hidden">
+              <div id="diet-comp-bar" class="h-full bg-cyan-400 transition-all" style="width:0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-amber-300">Calories Eaten</span>
+              <span id="diet-cal-text" class="text-white">0 / 2,430</span>
+            </div>
+            <div class="w-full h-2 card-inner rounded-full overflow-hidden">
+              <div id="diet-cal-bar" class="h-full bg-amber-400 transition-all" style="width:0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-emerald-300">Protein Eaten</span>
+              <span id="diet-pro-text" class="text-white">0g / 99g</span>
+            </div>
+            <div class="w-full h-2 card-inner rounded-full overflow-hidden">
+              <div id="diet-pro-bar" class="h-full bg-emerald-400 transition-all" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 Meal Slots -->
+      <div id="diet-meals-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <!-- Water Tracker -->
+      <div class="card-bg border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex-1 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-droplet text-cyan-400 mr-1.5"></i>Daily Water Intake (Goal: 3.5 L)</h3>
+            <span id="water-text" class="text-sm font-extrabold text-cyan-300">0.00 L</span>
+          </div>
+          <div class="w-full h-2.5 card-inner rounded-full overflow-hidden">
+            <div id="water-bar" class="h-full bg-gradient-to-r from-cyan-500 to-sky-300 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="addWater(-250)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">-250ml</button>
+          <button onclick="addWater(250)" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold">+1 Glass</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#090D16]/95 backdrop-blur-md border-t border-slate-800 px-1 pt-2 bottom-nav-safe grid grid-cols-5 gap-1">
+    <button data-tab="today" class="mobile-nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-[10px] font-bold">
+      <i class="fa-solid fa-bolt text-sm"></i><span>Today</span>
+    </button>
+    <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-[10px] font-bold">
+      <i class="fa-solid fa-chart-line text-sm"></i><span>Dashboard</span>
+    </button>
+    <button data-tab="calendar" class="mobile-nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-[10px] font-bold">
+      <i class="fa-solid fa-calendar-days text-sm"></i><span>Calendar</span>
+    </button>
+    <button data-tab="plan" class="mobile-nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-[10px] font-bold">
+      <i class="fa-solid fa-layer-group text-sm"></i><span>12M Plan</span>
+    </button>
+    <button data-tab="diet" class="mobile-nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-[10px] font-bold">
+      <i class="fa-solid fa-bowl-food text-sm"></i><span>Diet</span>
+    </button>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 4. DIET PLAN DATA (7-DAY ROTATING INDIAN LEAN-BULK + TRAVEL SNACKS)
+    // =========================================================================
+    const DIET_DAY_FOCUS = [
+      'Sunday • Recovery & Light Digestion',
+      'Monday • Shoulders & Abs Fuel',
+      'Tuesday • Back & Core Recovery',
+      'Wednesday • High-Carb Leg Day Fuel',
+      'Thursday • Triceps & Upper Push',
+      'Friday • Back & 6-Pack Core',
+      'Saturday • Legs & Conditioning'
+    ];
+
+    const DIET_MEALS_BY_DAY = {
+      veg: {
+        0: [ // Sunday (Recovery - slightly lighter carbs, high protein)
+          { title: '1. Morning Breakfast (Home)', time: '8:30 AM', kcal: 480, pro: 22, items: '2 Moong Dal Chilla with Mint Chutney + 50g Paneer Stuffing + 1 Glass Milk' },
+          { title: '2. Mid-Morning Snack', time: '11:30 AM', kcal: 280, pro: 12, items: '1 Apple/Papaya Bowl + Mixed Roasted Almonds & Walnuts (25g) + Chaas' },
+          { title: '3. Lunch (Home)', time: '2:00 PM', kcal: 580, pro: 24, items: '2 Roti + Steamed Rice + Mixed Veg Dal Tadka + Cucumber Salad + Curd' },
+          { title: '4. Evening Recovery Fuel', time: '5:30 PM', kcal: 300, pro: 13, items: 'Sattu Drink (2 tbsp) with Lemon + Roasted Makhana (30g)' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 510, pro: 23, items: '2 Roti + Palak Paneer (80g) + Light Moong Dal Khichdi + Warm Milk' }
+        ],
+        1: [ // Monday (Shoulders & Upper Abs)
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 560, pro: 24, items: 'Oats with Milk + 100g Paneer Bhurji + 1 Banana + Chia/Flax Seeds' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 340, pro: 17, items: 'Roasted Chana (50g) + Peanuts (25g) + Dry Sprouts Box (Easy to carry)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 660, pro: 28, items: '3 Roti + Rice + Thick Dal/Rajma + 50g Soya Chunks Sabzi + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 330, pro: 14, items: '1 Banana + 2 Brown Bread with Peanut Butter + Sattu Milk Shake' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 560, pro: 26, items: '3 Roti + 100g Paneer/Tofu Bhurji + Green Sabzi + Salad + Warm Milk' }
+        ],
+        2: [ // Tuesday (Back & Core)
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 540, pro: 23, items: '2 Besan Chilla with 80g Grated Paneer + Curd + 1 Banana' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 350, pro: 16, items: 'Peanut Butter Whole-Wheat Sandwich + Roasted Chana (40g)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 680, pro: 29, items: '3 Roti + Jeera Rice + Chole Masala + Boondi Raita + 50g Boiled Sprouts' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 320, pro: 15, items: '1 Banana + 200ml Cold Milk with Oats/Sattu & 1 tbsp Honey' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 570, pro: 27, items: '3 Roti + Matar Tofu/Paneer (100g) + Stir-fried Beans + Warm Milk' }
+        ],
+        3: [ // Wednesday (Legs & Lower Abs - High Carb)
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 610, pro: 25, items: 'Vegetable Poha with Peanuts + 100g Paneer Bhurji + 1 Glass Milk + Banana' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 360, pro: 15, items: 'Dry Fruit & Roasted Peanut Mix (50g) + 2 Bananas (Zero-mess energy)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 720, pro: 30, items: '3 Roti + Extra Rice + Rajma Curry + 50g Soya Bhurji + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 350, pro: 14, items: 'Sweet Potato / 2 Aloo-Bread Toast + Peanut Butter + Sattu Drink' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 590, pro: 26, items: '3 Roti + Dal Makhani (Light Oil) + 100g Paneer Tikka/Sabzi + Milk' }
+        ],
+        4: [ // Thursday (Triceps & Shoulders)
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 550, pro: 24, items: 'Upma with Peanuts & Peas + 200g Thick Curd + 1 Banana + Almonds' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 330, pro: 17, items: 'Moong Sprouts Chaat Box (with lemon/salt) + Roasted Chana (40g)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 650, pro: 28, items: '3 Roti + Rice + Yellow Dal + 50g Soya Chunks Pulao + Salad' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 320, pro: 13, items: '1 Banana + Roasted Makhana & Peanuts + 1 Glass Milk' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 550, pro: 26, items: '3 Roti + Kadhai Paneer (100g) + Bhindi/Gobi Sabzi + Warm Milk' }
+        ],
+        5: [ // Friday (Back & Full 6-Pack Core)
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 560, pro: 25, items: '2 Stuffed Paneer Parathas (less ghee) + Curd + 1 Banana' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 340, pro: 16, items: 'Roasted Chana (50g) + Peanuts (25g) + Dry Coconut/Dates' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 670, pro: 29, items: '3 Roti + Rice + Black Chana Curry + Soya/Paneer Sabzi + Raita' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 330, pro: 15, items: 'Banana-Peanut Butter Milkshake + 1 Brown Bread' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 560, pro: 25, items: '3 Roti + Dal Tadka + 100g Bhurji (Tofu/Paneer) + Salad + Warm Milk' }
+        ],
+        6: [ // Saturday (Legs, Triceps & Conditioning)
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 590, pro: 25, items: '2 Moong Dal Chilla + 100g Paneer Bhurji + 1 Glass Banana Milk' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 350, pro: 16, items: 'Peanut Butter Roti Roll + Roasted Chana (40g)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 700, pro: 30, items: '3 Roti + Rice + Chole/Rajma + 50g Soya Chunks + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 340, pro: 14, items: '2 Bananas + Sattu Drink + Handful of Roasted Peanuts' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 570, pro: 26, items: '3 Roti + Palak Paneer (100g) + Mixed Sabzi + Warm Milk' }
+        ]
+      },
+      egg: {
+        0: [ // Sunday
+          { title: '1. Morning Breakfast (Home)', time: '8:30 AM', kcal: 480, pro: 24, items: '2 Egg Omelette (1 Whole + 2 Whites) + 2 Toast + 1 Glass Milk' },
+          { title: '2. Mid-Morning Snack', time: '11:30 AM', kcal: 270, pro: 12, items: 'Seasonal Fruit Bowl + Roasted Almonds (20g) + Buttermilk' },
+          { title: '3. Lunch (Home)', time: '2:00 PM', kcal: 570, pro: 26, items: '2 Roti + Rice + Dal + 2 Boiled Eggs Curry + Cucumber Salad' },
+          { title: '4. Evening Recovery Fuel', time: '5:30 PM', kcal: 290, pro: 13, items: 'Sattu Drink + Roasted Makhana (30g)' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 510, pro: 25, items: '2 Roti + 3 Egg Whites Bhurji + Green Sabzi + Warm Milk' }
+        ],
+        1: [ // Monday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 560, pro: 26, items: '3 Whole Boiled Eggs + 2 Roti/Oats + 1 Banana + Milk' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 330, pro: 19, items: '2 Peeled Boiled Eggs in Box + Roasted Chana (40g) + Peanuts' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 650, pro: 28, items: '3 Roti + Rice + Dal + 3-Egg Bhurji + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 320, pro: 15, items: '1 Banana + Peanut Butter Toast + 3 Boiled Egg Whites' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 560, pro: 25, items: '3 Roti + 4 Egg Whites & 1 Whole Egg Curry + Sabzi + Warm Milk' }
+        ],
+        2: [ // Tuesday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 550, pro: 27, items: '3-Egg Masala Omelette + 2 Brown Bread + 1 Banana + Milk' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 340, pro: 17, items: 'Sprouts Box + 2 Boiled Eggs + Roasted Peanuts (20g)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 670, pro: 30, items: '3 Roti + Jeera Rice + Rajma + 2-Egg Curry + Salad' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 320, pro: 15, items: '1 Banana + 200ml Cold Milk with Oats/Sattu' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 560, pro: 26, items: '3 Roti + 3 Egg Whites + 50g Paneer Sabzi + Warm Milk' }
+        ],
+        3: [ // Wednesday (High-Carb Leg Day)
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 610, pro: 28, items: 'Poha with Peanuts + 3 Boiled Eggs + 1 Glass Milk + Banana' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 360, pro: 18, items: '2 Boiled Eggs + 2 Bananas + Roasted Chana (40g)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 710, pro: 31, items: '3 Roti + Extra Rice + Thick Dal + 3-Egg Bhurji + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 340, pro: 15, items: '2 Toast with Peanut Butter + 3 Boiled Egg Whites' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 580, pro: 27, items: '3 Roti + Chole + 3 Egg Whites Omelette + Warm Milk' }
+        ],
+        4: [ // Thursday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 550, pro: 26, items: 'Oats with Milk & Banana + 2 Boiled Eggs + 2 Egg Whites' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 330, pro: 18, items: 'Egg Roll (2 Eggs in Wheat Roti, less oil) + Roasted Chana' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 640, pro: 28, items: '3 Roti + Rice + Yellow Dal + 50g Soya Chunks + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 320, pro: 14, items: '1 Banana + Roasted Makhana & Peanuts + Milk' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 550, pro: 27, items: '3 Roti + 3-Egg Curry + Bhindi/Gobi Sabzi + Warm Milk' }
+        ],
+        5: [ // Friday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 570, pro: 27, items: '2 Besan Chilla + 3 Boiled Eggs + 1 Glass Milk' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 340, pro: 18, items: '2 Peeled Boiled Eggs + Roasted Chana (50g) + Dates' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 660, pro: 29, items: '3 Roti + Rice + Black Chana + 2-Egg Bhurji + Raita' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 330, pro: 15, items: 'Banana-Peanut Butter Shake + 2 Boiled Egg Whites' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 560, pro: 26, items: '3 Roti + 4 Egg Whites Bhurji + Dal Tadka + Warm Milk' }
+        ],
+        6: [ // Saturday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 590, pro: 28, items: '2 Whole Eggs + 2 Egg Whites Bhurji + 2 Parathas (light oil) + Milk' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 350, pro: 17, items: 'Peanut Butter Sandwich + 2 Boiled Eggs' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 690, pro: 31, items: '3 Roti + Rice + Dal + 3-Egg Curry + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 340, pro: 15, items: '2 Bananas + Sattu Drink + 2 Boiled Egg Whites' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 570, pro: 27, items: '3 Roti + Paneer Bhurji (80g) + Mixed Sabzi + Warm Milk' }
+        ]
+      },
+      nonveg: {
+        0: [ // Sunday
+          { title: '1. Morning Breakfast (Home)', time: '8:30 AM', kcal: 490, pro: 25, items: '2 Whole Eggs Omelette + 2 Wheat Toast + 1 Glass Milk' },
+          { title: '2. Mid-Morning Snack', time: '11:30 AM', kcal: 270, pro: 12, items: 'Fruit Bowl + Roasted Almonds (20g) + Buttermilk' },
+          { title: '3. Lunch (Home)', time: '2:00 PM', kcal: 610, pro: 34, items: '2 Roti + Rice + 120g Home Chicken Curry + Salad + Curd' },
+          { title: '4. Evening Recovery Fuel', time: '5:30 PM', kcal: 290, pro: 12, items: 'Sattu Drink + Roasted Makhana (30g)' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 520, pro: 29, items: '2 Roti + 100g Grilled Chicken/Fish + Green Sabzi + Warm Milk' }
+        ],
+        1: [ // Monday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 560, pro: 26, items: '3 Whole Eggs + Oats with Milk + 1 Banana' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 320, pro: 16, items: 'Roasted Chana (50g) + Peanuts (25g) + 1 Banana (Zero-mess carry)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 680, pro: 38, items: '3 Roti + Rice + 150g Home-Cooked Chicken Breast + Dal + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 310, pro: 14, items: '1 Banana + Peanut Butter Sandwich + Sattu Shake' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 580, pro: 32, items: '3 Roti + 130g Lean Chicken/Fish + Green Sabzi + Warm Milk' }
+        ],
+        2: [ // Tuesday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 550, pro: 27, items: '3-Egg Bhurji + 2 Roti + 1 Glass Milk + Banana' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 340, pro: 20, items: '2 Boiled Eggs + Roasted Chana (40g) + Peanuts' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 670, pro: 36, items: '3 Roti + Jeera Rice + 140g Chicken Masala (light oil) + Salad' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 320, pro: 15, items: '1 Banana + 200ml Milk with Oats/Sattu' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 570, pro: 31, items: '3 Roti + 120g Grilled Fish/Chicken + Beans Sabzi + Warm Milk' }
+        ],
+        3: [ // Wednesday (High-Carb Leg Day)
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 610, pro: 28, items: 'Poha with Peanuts + 3 Boiled Eggs + 1 Glass Milk + Banana' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 360, pro: 17, items: 'Dry Fruit & Peanut Mix (50g) + 2 Bananas' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 730, pro: 40, items: '3 Roti + Extra Rice + 160g Chicken Breast Pulao + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 340, pro: 15, items: '2 Brown Bread with Peanut Butter + 3 Boiled Egg Whites' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 590, pro: 33, items: '3 Roti + 130g Chicken Curry + Dal + Warm Milk' }
+        ],
+        4: [ // Thursday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 550, pro: 26, items: '2 Besan Chilla + 2 Whole Eggs + 1 Glass Milk' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 330, pro: 22, items: 'Shredded Chicken Wheat Roti Roll (100g) + Cucumber' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 660, pro: 35, items: '3 Roti + Rice + Yellow Dal + 130g Chicken Bhurji + Salad' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 310, pro: 14, items: '1 Banana + Roasted Makhana & Peanuts + Milk' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 560, pro: 30, items: '3 Roti + 120g Fish/Chicken Curry + Green Sabzi + Warm Milk' }
+        ],
+        5: [ // Friday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 560, pro: 27, items: '2 Whole Eggs + 2 Egg Whites Omelette + 2 Parathas + Milk' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 340, pro: 19, items: '2 Boiled Eggs + Roasted Chana (50g) + Dates' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 680, pro: 38, items: '3 Roti + Rice + 150g Home Chicken Tikka/Masala + Raita' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 320, pro: 15, items: 'Banana-Peanut Butter Shake + 2 Boiled Egg Whites' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 570, pro: 31, items: '3 Roti + 130g Lean Chicken/Fish + Dal Tadka + Warm Milk' }
+        ],
+        6: [ // Saturday
+          { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 590, pro: 28, items: 'Upma + 3 Boiled Eggs + 1 Glass Banana Milk' },
+          { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 350, pro: 18, items: 'Peanut Butter Sandwich + Roasted Chana (40g)' },
+          { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 700, pro: 39, items: '3 Roti + Rice + 150g Chicken Breast + Thick Dal + Curd' },
+          { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 340, pro: 15, items: '2 Bananas + Sattu Drink + 2 Boiled Egg Whites' },
+          { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 580, pro: 32, items: '3 Roti + 130g Chicken/Fish + Mixed Sabzi + Warm Milk' }
+        ]
+      }
+    };
+
+    function getDietMealsForDate(iso, pref) {
+      const dow = parseLocalISO(iso).getDay();
+      return DIET_MEALS_BY_DAY[pref][dow] || DIET_MEALS_BY_DAY[pref][1];
+    }
+
+    function parseLocalISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatLocalISO(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysLocal(iso, delta) {
+      const dt = parseLocalISO(iso);
+      dt.setDate(dt.getDate() + delta);
+      return formatLocalISO(dt);
+    }
+
+    const MONTHS_2027 = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const DAYS_NAME = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+    const PHASES = [
+      { id: 1, name: 'Phase 1: Foundation & Form', short: 'Foundation', months: 'Jan–Mar', weeks: [1, 13], level: 'Lvl 1', color: '#10B981', badgeCls: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' },
+      { id: 2, name: 'Phase 2: Hypertrophy & Volume', short: 'Hypertrophy', months: 'Apr–Jun', weeks: [14, 26], level: 'Lvl 2', color: '#06B6D4', badgeCls: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300' },
+      { id: 3, name: 'Phase 3: Strength & Definition', short: 'Strength', months: 'Jul–Sep', weeks: [27, 39], level: 'Lvl 3', color: '#F59E0B', badgeCls: 'bg-amber-500/15 border-amber-500/30 text-amber-300' },
+      { id: 4, name: 'Phase 4: Peak Athletic & Core', short: 'Peak Athletic', months: 'Oct–Dec', weeks: [40, 52], level: 'Lvl 4', color: '#A78BFA', badgeCls: 'bg-violet-500/15 border-violet-500/30 text-violet-300' }
+    ];
+
+    const MICRO_CYCLES = [
+      { title: 'Week 1: Form & Control', rule: 'Base Sets × Reps • 60s Rest', repBonus: 0, setBonus: 0, restSec: 60, tempo: '2-1-2' },
+      { title: 'Week 2: Volume Push', rule: '+2 Reps per Set • 60s Rest', repBonus: 2, setBonus: 0, restSec: 60, tempo: '2-1-2' },
+      { title: 'Week 3: Time Under Tension', rule: '+1 Extra Set • 3s Slow Lowering', repBonus: 2, setBonus: 1, restSec: 60, tempo: '3-1-1' },
+      { title: 'Week 4: Intensity Peak', rule: '45s Short Rest + Burnout Rep', repBonus: 3, setBonus: 1, restSec: 45, tempo: 'Explosive' }
+    ];
+
+    const EX = {
+      // Phase 1 (Foundation)
+      pike_pushup: { name: 'Pike Push-Ups', muscle: 'Shoulders', lvl: 1, anim: 'pike', sets: 3, reps: 10, cal: 55, min: 8, cues: ['Form an inverted V with hips high.', 'Lower head forward between hands.', 'Press straight up keeping core braced.'], breath: 'Inhale down, exhale pressing up.' },
+      db_press: { name: 'Dumbbell Shoulder Press', muscle: 'Shoulders', lvl: 1, anim: 'press', sets: 3, reps: 12, cal: 50, min: 7, cues: ['Hold dumbbells at ear level, core tight.', 'Press overhead without arching lower back.', 'Lower slowly to starting position.'], breath: 'Exhale pressing up, inhale down.' },
+      bench_dip: { name: 'Bench / Chair Tricep Dips', muscle: 'Triceps', lvl: 1, anim: 'dip', sets: 3, reps: 12, cal: 48, min: 7, cues: ['Hands on chair edge, back close to seat.', 'Lower until elbows hit 90 degrees.', 'Press up squeezing triceps hard.'], breath: 'Inhale down, exhale up.' },
+      spring_pull: { name: 'Resistance Spring Chest/Back Pull', muscle: 'Back', lvl: 1, anim: 'lat_raise', sets: 3, reps: 15, cal: 45, min: 7, cues: ['Hold spring at chest height with straight arms.', 'Pull handles apart squeezing shoulder blades.', 'Control the spring back slowly.'], breath: 'Exhale pulling apart, inhale returning.' },
+      pullup_neg: { name: 'Pull-Up Negatives / Rows', muscle: 'Back', lvl: 1, anim: 'pullup', sets: 3, reps: 8, cal: 58, min: 8, cues: ['Jump or step up so chin is over bar.', 'Lower yourself down over 3–4 full seconds.', 'Keep shoulders packed and core tight.'], breath: 'Slow controlled exhale on descent.' },
+      goblet_squat: { name: 'Goblet Squats (Dumbbell)', muscle: 'Legs', lvl: 1, anim: 'squat', sets: 4, reps: 15, cal: 75, min: 9, cues: ['Hold dumbbell vertically against chest.', 'Sit hips back until thighs are parallel.', 'Drive through heels to stand tall.'], breath: 'Inhale down, exhale standing up.' },
+      rev_lunge: { name: 'Dumbbell Reverse Lunges', muscle: 'Legs', lvl: 1, anim: 'lunge', sets: 3, reps: 12, cal: 65, min: 8, cues: ['Step one foot straight back.', 'Lower rear knee gently near floor.', 'Drive through front heel to stand.'], breath: 'Inhale stepping back, exhale up.' },
+      crunch: { name: 'Controlled Ab Crunches', muscle: 'Abs', lvl: 1, anim: 'vup', sets: 3, reps: 18, cal: 38, min: 6, cues: ['Curl upper back off mat using abs.', 'Do not pull on your neck.', 'Squeeze upper abs for 1 second at top.'], breath: 'Exhale crunching up, inhale down.' },
+      leg_raise: { name: 'Lying Leg Raises', muscle: 'Abs', lvl: 1, anim: 'leg_raise', sets: 3, reps: 12, cal: 42, min: 6, cues: ['Press lower back flat into floor.', 'Lift straight legs to 90 degrees.', 'Lower slowly without heels touching mat.'], breath: 'Exhale lifting, inhale lowering.' },
+      plank: { name: 'Forearm Plank', muscle: 'Abs', lvl: 1, anim: 'plank', sets: 3, reps: 45, unit: 's', cal: 36, min: 6, cues: ['Elbows directly under shoulders.', 'Squeeze abs and glutes in a straight line.', 'Do not let hips sag.'], breath: 'Steady deep belly breaths.' },
+
+      // Phase 2 (Hypertrophy & Volume)
+      arnold_press: { name: 'Arnold Dumbbell Press', muscle: 'Shoulders', lvl: 2, anim: 'press', sets: 4, reps: 12, cal: 62, min: 8, cues: ['Start weights in front of shoulders, palms facing you.', 'Rotate palms outward as you press overhead.', 'Reverse smoothly on the way down.'], breath: 'Exhale overhead, inhale down.' },
+      diamond_pu: { name: 'Diamond Push-Ups', muscle: 'Triceps', lvl: 2, anim: 'pushup', sets: 4, reps: 12, cal: 58, min: 8, cues: ['Thumbs and index fingers form a diamond under chest.', 'Keep body rigid and elbows tucked.', 'Press to full lockout.'], breath: 'Inhale down, exhale up.' },
+      oh_tricep: { name: 'Overhead Dumbbell Tricep Ext.', muscle: 'Triceps', lvl: 2, anim: 'tricep_ext', sets: 4, reps: 12, cal: 52, min: 7, cues: ['Hold one dumbbell overhead with both hands.', 'Keep elbows tucked close to ears.', 'Extend fully squeezing triceps.'], breath: 'Inhale lowering, exhale extending.' },
+      chinup: { name: 'Chin-Ups (Underhand Bar)', muscle: 'Back', lvl: 2, anim: 'pullup', sets: 4, reps: 8, cal: 68, min: 9, cues: ['Underhand shoulder-width grip on bar.', 'Pull chest toward bar driving elbows down.', 'Lower all the way with control.'], breath: 'Exhale pulling up, inhale down.' },
+      db_row: { name: 'Bent-Over Dumbbell Rows', muscle: 'Back', lvl: 2, anim: 'row', sets: 4, reps: 12, cal: 62, min: 8, cues: ['Hinge hips 45° with flat neutral back.', 'Pull dumbbells toward lower ribs.', 'Squeeze shoulder blades hard.'], breath: 'Exhale pulling, inhale lowering.' },
+      bulg_squat: { name: 'Bulgarian Split Squats', muscle: 'Legs', lvl: 2, anim: 'lunge', sets: 4, reps: 10, cal: 78, min: 10, cues: ['Rear foot elevated on chair/bed behind you.', 'Drop hips straight down with upright torso.', 'Drive strongly through front foot.'], breath: 'Inhale down, exhale standing.' },
+      hang_knee: { name: 'Hanging Knee Raises', muscle: 'Abs', lvl: 2, anim: 'leg_raise', sets: 4, reps: 12, cal: 48, min: 7, cues: ['Hang steadily from pull-up bar.', 'Curl pelvis and knees up to chest.', 'Lower slowly without swinging.'], breath: 'Exhale curling up, inhale down.' },
+      bicycle: { name: 'Bicycle Crunches', muscle: 'Abs', lvl: 2, anim: 'bicycle', sets: 4, reps: 20, cal: 46, min: 6, cues: ['Lift shoulder blades off floor.', 'Bring opposite elbow toward opposite knee.', 'Fully extend the other leg smoothly.'], breath: 'Exhale on each twist.' },
+
+      // Phase 3 (Strength & Definition)
+      elev_pike: { name: 'Elevated Pike Push-Ups', muscle: 'Shoulders', lvl: 3, anim: 'pike', sets: 4, reps: 10, cal: 68, min: 9, cues: ['Feet elevated on chair/bed, hips stacked high.', 'Lower head toward floor in front of hands.', 'Press powerfully back to top.'], breath: 'Inhale down, exhale pressing up.' },
+      tempo_dip: { name: 'Weighted / Tempo Chair Dips', muscle: 'Triceps', lvl: 3, anim: 'dip', sets: 4, reps: 12, cal: 64, min: 8, cues: ['Place dumbbell/backpack on lap.', 'Lower for 3 full seconds to 90 degrees.', 'Explode up locking out triceps.'], breath: 'Inhale slow descent, exhale up.' },
+      wide_pullup: { name: 'Wide-Grip Pull-Ups', muscle: 'Back', lvl: 3, anim: 'pullup', sets: 4, reps: 8, cal: 74, min: 9, cues: ['Grip bar wider than shoulder width.', 'Pull chest toward bar flaring lats.', 'Control descent completely.'], breath: 'Exhale pulling up, inhale down.' },
+      spring_fly: { name: 'Heavy Spring Back/Rear Delt Flyes', muscle: 'Back', lvl: 3, anim: 'lat_raise', sets: 4, reps: 14, cal: 55, min: 7, cues: ['Use heavy resistance spring/band.', 'Pull wide with slight elbow bend.', 'Pause 2 seconds at peak contraction.'], breath: 'Exhale pulling, inhale returning.' },
+      pistol_prog: { name: 'Pistol Squat Progressions', muscle: 'Legs', lvl: 3, anim: 'pistol', sets: 4, reps: 8, cal: 84, min: 10, cues: ['Balance on one leg, other leg extended straight.', 'Use doorframe lightly for balance if needed.', 'Sit all the way down and drive up.'], breath: 'Inhale down, exhale driving up.' },
+      hang_lr: { name: 'Hanging Straight Leg Raises', muscle: 'Abs', lvl: 3, anim: 'leg_raise', sets: 4, reps: 10, cal: 54, min: 7, cues: ['Hang from bar with straight legs.', 'Lift legs smoothly to 90°+ using core.', 'Lower slowly without momentum.'], breath: 'Exhale lifting, inhale lowering.' },
+      dragon_flag: { name: 'Dragon Flag Negatives', muscle: 'Abs', lvl: 3, anim: 'hollow', sets: 4, reps: 6, cal: 56, min: 7, cues: ['Grip sturdy anchor behind head.', 'Lift rigid straight body onto upper back.', 'Lower straight body as slowly as possible.'], breath: 'Brace core tightly on descent.' },
+
+      // Phase 4 (Peak Athletic & Core Sculpting)
+      wall_hspu: { name: 'Wall Handstand Push-Ups', muscle: 'Shoulders', lvl: 4, anim: 'handstand', sets: 4, reps: 8, cal: 78, min: 10, cues: ['Kick up against wall with tight core.', 'Lower head gently toward folded towel.', 'Press vertically to full lockout.'], breath: 'Brace core, exhale pushing up.' },
+      archer_pu: { name: 'Archer Push-Ups', muscle: 'Triceps', lvl: 4, anim: 'pushup', sets: 4, reps: 10, cal: 70, min: 9, cues: ['Wide hand stance, shift weight to one arm.', 'Keep opposite arm straight as you lower.', 'Press back up and alternate sides.'], breath: 'Inhale lowering, exhale pressing.' },
+      expl_pullup: { name: 'Explosive / Weighted Pull-Ups', muscle: 'Back', lvl: 4, anim: 'pullup', sets: 4, reps: 8, cal: 82, min: 10, cues: ['Wear loaded backpack or pull chest high explosively.', 'Keep core rigid without kipping.', 'Lower under strict 3s control.'], breath: 'Exhale pulling, inhale lowering.' },
+      bulg_jump: { name: 'Bulgarian Jump / Tempo Squats', muscle: 'Legs', lvl: 4, anim: 'lunge', sets: 4, reps: 12, cal: 92, min: 10, cues: ['Rear foot on bench, lower slowly 3s.', 'Drive up explosively into a small hop.', 'Land softly absorbing with front leg.'], breath: 'Inhale down, exhale exploding up.' },
+      toes_bar: { name: 'Toes-to-Bar', muscle: 'Abs', lvl: 4, anim: 'leg_raise', sets: 4, reps: 10, cal: 62, min: 8, cues: ['Hang from pull-up bar with straight legs.', 'Pull toes all the way up to touch the bar.', 'Control the descent to dead hang.'], breath: 'Exhale lifting toes, inhale down.' },
+      ext_plank: { name: 'Ab Wheel / Extended Plank', muscle: 'Abs', lvl: 4, anim: 'plank', sets: 4, reps: 45, unit: 's', cal: 52, min: 7, cues: ['Walk hands/wheel far forward beyond shoulders.', 'Tuck pelvis and lock core rock solid.', 'Hold or roll out without sagging lower back.'], breath: 'Controlled tight core breaths.' },
+
+      // Recovery
+      mobility: { name: 'Full-Body Mobility & Core Stretch', muscle: 'Recovery', lvl: 1, anim: 'stretch', sets: 1, reps: 15, unit: 'm', cal: 65, min: 15, cues: ['Cat-cow spine waves, shoulder circles, hip flexor stretch.', 'Hold each stretch 30 seconds calmly.', 'Focus on deep nasal recovery breathing.'], breath: 'Slow relaxing deep breaths.' }
+    };
+
+    const SPLIT_META = [
+      { dow: 0, name: 'Rest & Recovery Day', muscles: ['Rest'] },
+      { dow: 1, name: 'Shoulders & Upper Abs', muscles: ['Shoulders', 'Abs'] },
+      { dow: 2, name: 'Back & Core Stability', muscles: ['Back', 'Abs'] },
+      { dow: 3, name: 'Legs & Lower Abs', muscles: ['Legs', 'Abs'] },
+      { dow: 4, name: 'Triceps & Shoulders', muscles: ['Triceps', 'Shoulders'] },
+      { dow: 5, name: 'Back & Full 6-Pack Core', muscles: ['Back', 'Abs'] },
+      { dow: 6, name: 'Legs, Triceps & Conditioning', muscles: ['Legs', 'Triceps'] }
+    ];
+
+    const PHASE_ROUTINES = {
+      1: {
+        0: [],
+        1: ['pike_pushup', 'db_press', 'crunch', 'plank'],
+        2: ['pullup_neg', 'spring_pull', 'plank', 'leg_raise'],
+        3: ['goblet_squat', 'rev_lunge', 'leg_raise', 'crunch'],
+        4: ['bench_dip', 'pike_pushup', 'db_press', 'crunch'],
+        5: ['pullup_neg', 'spring_pull', 'crunch', 'leg_raise', 'plank'],
+        6: ['goblet_squat', 'rev_lunge', 'bench_dip', 'plank']
+      },
+      2: {
+        0: [],
+        1: ['arnold_press', 'pike_pushup', 'bicycle', 'hang_knee'],
+        2: ['chinup', 'db_row', 'spring_pull', 'hang_knee'],
+        3: ['bulg_squat', 'goblet_squat', 'hang_knee', 'bicycle'],
+        4: ['diamond_pu', 'oh_tricep', 'arnold_press', 'bench_dip'],
+        5: ['chinup', 'db_row', 'hang_knee', 'bicycle', 'plank'],
+        6: ['bulg_squat', 'rev_lunge', 'diamond_pu', 'oh_tricep']
+      },
+      3: {
+        0: [],
+        1: ['elev_pike', 'arnold_press', 'dragon_flag', 'hang_lr'],
+        2: ['wide_pullup', 'spring_fly', 'db_row', 'hang_lr'],
+        3: ['pistol_prog', 'bulg_squat', 'hang_lr', 'dragon_flag'],
+        4: ['tempo_dip', 'diamond_pu', 'elev_pike', 'oh_tricep'],
+        5: ['wide_pullup', 'spring_fly', 'hang_lr', 'dragon_flag', 'bicycle'],
+        6: ['pistol_prog', 'bulg_squat', 'tempo_dip', 'oh_tricep']
+      },
+      4: {
+        0: [],
+        1: ['wall_hspu', 'elev_pike', 'toes_bar', 'ext_plank'],
+        2: ['expl_pullup', 'wide_pullup', 'spring_fly', 'toes_bar'],
+        3: ['bulg_jump', 'pistol_prog', 'toes_bar', 'dragon_flag'],
+        4: ['archer_pu', 'tempo_dip', 'wall_hspu', 'oh_tricep'],
+        5: ['expl_pullup', 'spring_fly', 'toes_bar', 'dragon_flag', 'ext_plank'],
+        6: ['bulg_jump', 'pistol_prog', 'archer_pu', 'tempo_dip']
+      }
+    };
+
+    function getPlanForDate(iso) {
+      return getDayPlan(iso);
+    }
+
+    function getDayPlan(iso) {
+      const start = parseLocalISO('2027-01-01');
+      const dt = parseLocalISO(iso);
+      const dayOfYear = Math.max(0, Math.floor((dt - start) / 86400000));
+      const week = Math.min(52, Math.floor(dayOfYear / 7) + 1);
+      const phase = PHASES.find(p => week >= p.weeks[0] && week <= p.weeks[1]) || PHASES[3];
+      const isDeload = (week === 13 || week === 26 || week === 39 || week === 52);
+      const micro = isDeload
+        ? { title: 'Smart Deload & Recovery Week', rule: 'Reduced Volume (-1 Set) • Focus on Clean Form', repBonus: 0, setBonus: -1, restSec: 75, tempo: 'Smooth' }
+        : MICRO_CYCLES[(week - 1) % 4];
+      const dow = dt.getDay();
+      const split = SPLIT_META[dow];
+      const isRestDay = (dow === 0);
+
+      if (isRestDay) {
+        return {
+          iso, dt, week, phase, isDeload, micro, dow,
+          isRestDay: true,
+          title: 'Rest & Recovery Day',
+          split: { dow: 0, name: 'Rest & Recovery Day', muscles: ['Rest'] },
+          exercises: []
+        };
+      }
+
+      const exIds = PHASE_ROUTINES[phase.id][dow] || [];
+
+      const exercises = exIds.map(id => {
+        const base = EX[id];
+        const sets = base.unit === 'm' ? base.sets : Math.max(2, base.sets + micro.setBonus);
+        const repsVal = base.unit === 'm' ? base.reps : (base.unit === 's' ? base.reps + micro.repBonus * 5 : base.reps + micro.repBonus);
+        const cal = Math.round(base.cal * (isDeload ? 0.75 : (1 + micro.setBonus * 0.15)));
+        const min = Math.max(4, Math.round(base.min * (isDeload ? 0.8 : (1 + micro.setBonus * 0.12))));
+        return {
+          id, ...base,
+          calcSets: sets,
+          calcReps: `${repsVal}${base.unit || ''}`,
+          restSec: base.unit === 'm' ? 0 : micro.restSec,
+          tempo: micro.tempo,
+          calcCal: cal,
+          calcMin: min
+        };
+      });
+
+      return { iso, dt, week, phase, isDeload, micro, dow, isRestDay: false, title: split.name, split, exercises };
+    }
+
+    function getDateForWeekAndDow(week, dow) {
+      const d = parseLocalISO('2027-01-01');
+      d.setDate(d.getDate() + (week - 1) * 7);
+      const diff = (dow - d.getDay() + 7) % 7;
+      d.setDate(d.getDate() + diff);
+      if (d.getFullYear() > 2027) return '2027-12-31';
+      return formatLocalISO(d);
+    }
+
+    // =========================================================================
+    // 3. 60 FPS HTML5 CANVAS 2D KINEMATIC EXERCISE ANIMATION ENGINE
+    // =========================================================================
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smooth = t => 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+
+    function drawAnimFrame(ctx, animType, phase) {
+      const W = ctx.canvas.width, H = ctx.canvas.height;
+      ctx.save();
+      ctx.clearRect(0, 0, W, H);
+      ctx.scale(W / 340, H / 240);
+
+      const bg = ctx.createLinearGradient(0, 0, 0, 240);
+      bg.addColorStop(0, '#09101f'); bg.addColorStop(1, '#050811');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 340, 240);
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(20, 208); ctx.lineTo(320, 208); ctx.stroke();
+
+      const glow = (x, y, r = 20) => {
+        const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+        g.addColorStop(0, 'rgba(16,185,129,0.5)'); g.addColorStop(1, 'rgba(16,185,129,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      };
+      const limb = (x1, y1, x2, y2, w = 8, c = '#e2e8f0') => {
+        ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      };
+      const joint = (x, y, r = 4, c = '#10B981') => {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      };
+      const head = (x, y, r = 11) => {
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      };
+      const db = (x, y) => {
+        ctx.fillStyle = '#06B6D4'; ctx.fillRect(x - 8, y - 3, 16, 6);
+        ctx.fillStyle = '#22d3ee'; ctx.fillRect(x - 11, y - 6, 4, 12); ctx.fillRect(x + 7, y - 6, 4, 12);
+      };
+      const p = smooth(phase);
+
+      switch (animType) {
+        case 'pike': {
+          const hipY = lerp(102, 114, p), shX = lerp(122, 114, p), shY = lerp(152, 186, p);
+          glow(shX, shY, 24);
+          limb(178, hipY, 236, 204, 9, '#94a3b8');
+          limb(178, hipY, shX, shY, 11, '#e2e8f0');
+          limb(shX, shY, 114, 204, 8, '#06B6D4');
+          head(shX - 13, shY + 10); joint(shX, shY);
+          break;
+        }
+        case 'handstand': {
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(228, 24, 14, 184);
+          const drop = lerp(0, 32, p);
+          const shY = 152 + drop, hipY = 92 + drop, ftY = 38 + drop;
+          glow(192, shY, 24);
+          limb(192, shY, 208, hipY, 12, '#e2e8f0');
+          limb(208, hipY, 224, ftY, 9, '#94a3b8');
+          limb(192, shY, 184, 204, 8, '#06B6D4');
+          head(184, shY + 18); joint(192, shY);
+          break;
+        }
+        case 'lat_raise': {
+          const ang = lerp(0.18, 1.5, p), L = 52;
+          const lx = 156 - Math.sin(ang) * L, ly = 98 + Math.cos(ang) * L;
+          const rx = 184 + Math.sin(ang) * L, ry = 98 + Math.cos(ang) * L;
+          glow(156, 98, 20); glow(184, 98, 20);
+          limb(160, 150, 156, 204, 9, '#94a3b8'); limb(180, 150, 184, 204, 9, '#94a3b8');
+          limb(170, 94, 170, 150, 15, '#e2e8f0');
+          limb(156, 98, lx, ly, 8, '#06B6D4'); limb(184, 98, rx, ry, 8, '#06B6D4');
+          db(lx, ly); db(rx, ry); head(170, 74);
+          break;
+        }
+        case 'press': {
+          const hy = lerp(100, 38, p), ey = lerp(124, 68, p);
+          glow(170, 96, 24);
+          limb(160, 150, 156, 204, 9, '#94a3b8'); limb(180, 150, 184, 204, 9, '#94a3b8');
+          limb(170, 94, 170, 150, 15, '#e2e8f0');
+          limb(156, 98, 138, ey, 8, '#06B6D4'); limb(138, ey, 144, hy, 8, '#06B6D4');
+          limb(184, 98, 202, ey, 8, '#06B6D4'); limb(202, ey, 196, hy, 8, '#06B6D4');
+          db(144, hy); db(196, hy); head(170, 74);
+          break;
+        }
+        case 'pushup': {
+          const d = lerp(0, 30, p);
+          const shY = 152 + d, hipY = 174 + d * 0.45;
+          glow(122, shY + 14, 22);
+          limb(198, hipY, 260, 204, 9, '#94a3b8');
+          limb(122, shY, 198, hipY, 11, '#e2e8f0');
+          limb(122, shY, 126, 204, 8, '#06B6D4');
+          head(106, shY - 6); joint(122, shY);
+          break;
+        }
+        case 'dip': {
+          ctx.fillStyle = '#334155'; ctx.fillRect(62, 148, 56, 9); ctx.fillRect(68, 157, 7, 51); ctx.fillRect(106, 157, 7, 51);
+          const d = lerp(0, 30, p);
+          glow(126, 128 + d, 20);
+          limb(164, 162 + d, 232, 204, 9, '#94a3b8');
+          limb(140, 124 + d, 164, 162 + d, 11, '#e2e8f0');
+          limb(140, 124 + d, 114, 148, 8, '#06B6D4');
+          head(144, 108 + d); joint(114, 148);
+          break;
+        }
+        case 'tricep_ext': {
+          const hy = lerp(38, 86, p), hx = lerp(170, 156, p);
+          glow(170, 72, 20);
+          limb(162, 150, 158, 204, 9, '#94a3b8'); limb(178, 150, 182, 204, 9, '#94a3b8');
+          limb(170, 96, 170, 150, 14, '#e2e8f0');
+          limb(170, 96, 170, 62, 8, '#06B6D4'); limb(170, 62, hx, hy, 8, '#10B981');
+          db(hx, hy); head(176, 76);
+          break;
+        }
+        case 'pullup': {
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(90, 32); ctx.lineTo(250, 32); ctx.stroke();
+          const lift = lerp(0, 50, p), shY = 98 - lift, hipY = 150 - lift;
+          glow(170, shY + 14, 24);
+          limb(156, shY, 134, 32, 8, '#06B6D4'); limb(184, shY, 206, 32, 8, '#06B6D4');
+          limb(170, shY, 170, hipY, 14, '#e2e8f0');
+          limb(162, hipY, 158, hipY + 46, 8, '#94a3b8'); limb(178, hipY, 182, hipY + 46, 8, '#94a3b8');
+          head(170, shY - 18);
+          break;
+        }
+        case 'row': {
+          const hy = lerp(172, 132, p), hx = lerp(140, 166, p);
+          glow(168, 126, 22);
+          limb(196, 144, 188, 178, 9, '#94a3b8'); limb(188, 178, 196, 204, 9, '#94a3b8');
+          limb(140, 114, 196, 144, 13, '#e2e8f0');
+          limb(140, 114, hx, hy, 8, '#06B6D4');
+          db(hx, hy); head(124, 102);
+          break;
+        }
+        case 'squat': {
+          const d = lerp(0, 42, p);
+          const hipX = 176 + d * 0.3, hipY = 138 + d, kX = 156 - d * 0.2, kY = 172 + d * 0.15;
+          const shX = 166 - d * 0.1, shY = 92 + d * 0.85;
+          glow(hipX - 8, hipY + 10, 24);
+          limb(hipX, hipY, kX, kY, 10, '#06B6D4'); limb(kX, kY, 172, 204, 9, '#94a3b8');
+          limb(shX, shY, hipX, hipY, 12, '#e2e8f0');
+          head(shX, shY - 16); joint(kX, kY);
+          break;
+        }
+        case 'pistol': {
+          const d = lerp(0, 46, p);
+          const hipY = 138 + d, shY = 92 + d * 0.9;
+          glow(166, hipY + 10, 24);
+          limb(170, hipY, 152, 174 + d * 0.15, 10, '#06B6D4'); limb(152, 174 + d * 0.15, 168, 204, 9, '#94a3b8');
+          limb(170, hipY, 232, hipY + 6, 9, '#64748b');
+          limb(166, shY, 170, hipY, 12, '#e2e8f0');
+          limb(166, shY, 212, shY + 12, 7, '#cbd5e1');
+          head(166, shY - 16);
+          break;
+        }
+        case 'lunge': {
+          const d = lerp(0, 32, p);
+          const hipY = 136 + d;
+          glow(154, 166, 22);
+          limb(168, hipY, 140, 170 + d * 0.15, 9, '#06B6D4'); limb(140, 170 + d * 0.15, 142, 204, 9, '#94a3b8');
+          limb(168, hipY, lerp(180, 206, p), lerp(174, 198, p), 9, '#64748b');
+          limb(lerp(180, 206, p), lerp(174, 198, p), 236, 204, 8, '#64748b');
+          limb(168, hipY - 48, 168, hipY, 12, '#e2e8f0');
+          head(168, hipY - 64);
+          break;
+        }
+        case 'plank': {
+          glow(174, 176, 18 + Math.sin(phase * Math.PI * 2) * 6);
+          limb(116, 168, 246, 200, 10, '#e2e8f0');
+          limb(116, 168, 110, 202, 8, '#06B6D4'); limb(110, 202, 90, 202, 8, '#06B6D4');
+          head(100, 158);
+          break;
+        }
+        case 'hollow': {
+          const lift = lerp(12, 24, p);
+          glow(172, 194, 24);
+          limb(126, 198 - lift * 0.6, 172, 200, 11, '#e2e8f0');
+          limb(126, 198 - lift * 0.6, 86, 194 - lift, 7, '#06B6D4');
+          limb(172, 200, 250, 196 - lift, 9, '#06B6D4');
+          head(112, 186 - lift * 0.6);
+          break;
+        }
+        case 'leg_raise': {
+          const ang = lerp(0.12, 1.48, p), L = 80;
+          glow(166, 194, 22);
+          limb(112, 200, 172, 200, 11, '#e2e8f0');
+          limb(172, 200, 172 + Math.cos(ang) * L, 200 - Math.sin(ang) * L, 9, '#06B6D4');
+          head(96, 194);
+          break;
+        }
+        case 'vup': {
+          const ang = lerp(0.1, 1.15, p);
+          glow(170, 194, 24);
+          limb(170, 200, 170 - Math.cos(ang) * 62, 200 - Math.sin(ang) * 62, 11, '#e2e8f0');
+          limb(170, 200, 170 + Math.cos(ang) * 76, 200 - Math.sin(ang) * 76, 9, '#06B6D4');
+          head(170 - Math.cos(ang) * 74, 200 - Math.sin(ang) * 74);
+          break;
+        }
+        case 'bicycle': {
+          const s = Math.sin(phase * Math.PI * 2);
+          glow(158, 188, 22);
+          limb(126, 186, 172, 200, 11, '#e2e8f0');
+          limb(172, 200, 194 - s * 20, 172 - s * 8, 8, '#06B6D4');
+          limb(194 - s * 20, 172 - s * 8, 226 - s * 20, 178 - s * 8, 8, '#06B6D4');
+          limb(172, 200, 194 + s * 20, 172 + s * 8, 8, '#64748b');
+          head(112, 172);
+          break;
+        }
+        default: {
+          const sway = Math.sin(phase * Math.PI * 2) * 18;
+          glow(170, 120, 24);
+          limb(162, 150, 158, 204, 9, '#94a3b8'); limb(178, 150, 182, 204, 9, '#94a3b8');
+          limb(170, 150, 170 + sway, 98, 13, '#e2e8f0');
+          limb(170 + sway, 98, 170 + sway * 1.6, 48, 8, '#06B6D4');
+          head(170 + sway, 80);
+          break;
+        }
+      }
+      ctx.restore();
+    }
+
+    let animLast = performance.now(), globalPhase = 0;
+    let demoEx = null, demoPhase = 0, demoPlaying = true, demoSpeed = 1;
+
+    function animLoop(now) {
+      const dt = Math.min(0.05, (now - animLast) / 1000);
+      animLast = now;
+      globalPhase = (globalPhase + dt * 0.55) % 1;
+
+      const activePanel = document.querySelector('.tab-panel.active');
+      if (activePanel) {
+        activePanel.querySelectorAll('canvas[data-anim]').forEach(cv => {
+          drawAnimFrame(cv.getContext('2d'), cv.dataset.anim, globalPhase);
+        });
+      }
+      if (demoEx) {
+        if (demoPlaying) demoPhase = (demoPhase + dt * 0.55 * demoSpeed) % 1;
+        drawAnimFrame(document.getElementById('demo-canvas').getContext('2d'), demoEx.anim, demoPhase);
+      }
+      requestAnimationFrame(animLoop);
+    }
+
+    function openDemoModal(exId, setsStr) {
+      const ex = EX[exId];
+      if (!ex) return;
+      demoEx = ex; demoPhase = 0; demoPlaying = true;
+      setDemoSpeed(1); updateDemoPlayBtn();
+      document.getElementById('demo-title').textContent = ex.name;
+      document.getElementById('demo-muscle-tag').textContent = ex.muscle;
+      document.getElementById('demo-level-tag').textContent = `Lvl ${ex.lvl}`;
+      document.getElementById('demo-sets-tag').textContent = setsStr || `${ex.sets} × ${ex.reps}${ex.unit || ''}`;
+      document.getElementById('demo-cues').innerHTML = ex.cues.map(c => `<li>${c}</li>`).join('');
+      document.getElementById('demo-breathing').textContent = ex.breath;
+      const m = document.getElementById('demo-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeDemoModal() {
+      demoEx = null;
+      const m = document.getElementById('demo-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function toggleDemoPlay() { demoPlaying = !demoPlaying; updateDemoPlayBtn(); }
+    function updateDemoPlayBtn() {
+      document.getElementById('demo-play-btn').innerHTML = demoPlaying ? '<i class="fa-solid fa-pause"></i> Pause' : '<i class="fa-solid fa-play"></i> Play';
+    }
+    function setDemoSpeed(spd) {
+      demoSpeed = spd;
+      const map = { 0.5: '0.5x Slow-Mo', 1: '1x Normal', 1.5: '1.5x Fast' };
+      document.getElementById('demo-speed-badge').textContent = map[spd];
+      document.querySelectorAll('.demo-speed-btn').forEach(b => {
+        const on = Number(b.dataset.speed) === spd;
+        b.className = `demo-speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
+      });
+    }
+
+    // =========================================================================
+    // 4. DIET PLAN DATA (INDIAN LEAN-BULK + TRAVEL-FRIENDLY SNACKS)
+    // =========================================================================
+    const DIET_MEALS = {
+      veg: [
+        { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 560, pro: 24, items: 'Oats/Poha with Peanuts + 100g Paneer Bhurji + 1 Banana + 1 Glass Milk' },
+        { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 340, pro: 17, items: 'Roasted Chana (50g) + Peanuts (25g) + Dry Sprouts Box (Easy to carry)' },
+        { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 660, pro: 28, items: '3 Roti + Rice + Thick Dal/Rajma + 50g Soya Chunks Sabzi + Curd' },
+        { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 330, pro: 14, items: '1 Banana + 2 Brown Bread with Peanut Butter + Sattu/Milk Shake' },
+        { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 560, pro: 26, items: '3 Roti + 100g Paneer/Tofu Bhurji + Green Sabzi + Salad + Warm Milk' }
+      ],
+      egg: [
+        { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 560, pro: 26, items: '3 Whole Boiled Eggs/Omelette + 2 Roti/Oats + 1 Banana + Milk' },
+        { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 330, pro: 19, items: '2 Peeled Boiled Eggs in Box + Roasted Chana (40g) + Peanuts' },
+        { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 650, pro: 28, items: '3 Roti + Rice + Dal + 3-Egg Bhurji or Paneer Sabzi + Curd' },
+        { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 320, pro: 15, items: '1 Banana + Peanut Butter Toast + 3 Boiled Egg Whites' },
+        { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 560, pro: 25, items: '3 Roti + 4 Egg Whites & 1 Whole Egg Curry + Sabzi + Salad + Warm Milk' }
+      ],
+      nonveg: [
+        { title: '1. Morning Breakfast (Home)', time: '7:30 AM', kcal: 560, pro: 26, items: '3 Whole Eggs + Oats with Milk / 2 Parathas + 1 Banana' },
+        { title: '2. Travel / Tiffin Snack', time: '11:30 AM', kcal: 320, pro: 16, items: 'Roasted Chana (50g) + Peanuts (25g) + 1 Banana (Zero-mess carry)' },
+        { title: '3. Lunch (Home / Tiffin)', time: '2:00 PM', kcal: 680, pro: 38, items: '3 Roti + Rice + 150g Home-Cooked Chicken Breast + Dal + Curd' },
+        { title: '4. Pre/Post-Workout Fuel', time: '5:45 PM', kcal: 310, pro: 14, items: '1 Banana + Peanut Butter Sandwich + Sattu / Banana Shake' },
+        { title: '5. Dinner (Home)', time: '8:30 PM', kcal: 580, pro: 32, items: '3 Roti + 130g Lean Chicken/Fish + Green Sabzi + Salad + Warm Milk' }
+      ]
+    };
+
+    // =========================================================================
+    // 5. STATE & AUTO-SAVE PERSISTENCE (KEYED BY YYYY-MM-DD)
+    // =========================================================================
+    const STORE_KEY = 'fittrack_2027_pwa_v1';
+
+    function getDefault2027Date() {
+      const now = new Date();
+      if (now.getFullYear() === 2027) {
+        return formatLocalISO(now);
+      }
+      return '2027-01-01';
+    }
+
+    let appState = {
+      days: {}, // { '2027-01-01': { doneEx: ['pullup_neg'], meals: [0,1], waterMl: 500 } }
+      dietPref: 'veg',
+      bodyweight: 58
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { days: parsed.days || {}, dietPref: parsed.dietPref || 'veg', bodyweight: parsed.bodyweight || 58 };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(appState)); } catch (e) {}
+    }
+
+    function getDayData(iso) {
+      if (!appState.days[iso]) appState.days[iso] = { doneEx: [], meals: [], waterMl: 0 };
+      return appState.days[iso];
+    }
+
+    function getDayMetrics(iso) {
+      const plan = getDayPlan(iso);
+      const data = appState.days[iso];
+      const doneIds = data ? (data.doneEx || []) : [];
+      if (plan.isRestDay) {
+        return {
+          iso, plan, doneIds: [], doneCount: 0, total: 0, cal: 0, min: 0,
+          isRestDay: true, isComplete: false, isPartial: false
+        };
+      }
+      let cal = 0, min = 0, doneCount = 0;
+      plan.exercises.forEach(ex => {
+        if (doneIds.includes(ex.id)) {
+          doneCount++;
+          cal += ex.calcCal;
+          min += ex.calcMin;
+        }
+      });
+      const total = plan.exercises.length;
+      return {
+        iso, plan, doneIds, doneCount, total, cal, min,
+        isRestDay: false,
+        isComplete: total > 0 && doneCount === total,
+        isPartial: doneCount > 0 && doneCount < total
+      };
+    }
+
+    let activeDate = getDefault2027Date();
+    let chartRange = '7d';
+    let planWeek = 1, planDow = 5;
+    let calMonth = Number(activeDate.slice(5, 7)) - 1;
+    let calSelectedISO = activeDate;
+
+    // Session Timer & Auto Rest Timer
+    let swSec = 0, swInt = null;
+    let restSec = 0, restTotal = 60, restInt = null;
+
+    // =========================================================================
+    // 6. TOAST, CONFIRM & BEEP
+    // =========================================================================
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'danger' ? 'bg-rose-500 text-white' : type === 'info' ? 'bg-cyan-400 text-slate-950' : 'bg-emerald-500 text-slate-950';
+      el.className = `${cls} px-4 py-3 rounded-xl shadow-xl font-bold text-xs sm:text-sm flex items-center gap-2 pointer-events-auto transition-all duration-300 translate-x-4 opacity-0`;
+      el.innerHTML = `<i class="fa-solid ${type === 'danger' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${msg}</span>`;
+      box.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-x-4', 'opacity-0'));
+      setTimeout(() => { el.classList.add('translate-x-4', 'opacity-0'); setTimeout(() => el.remove(), 300); }, 2400);
+    }
+
+    let confirmCb = null;
+    function showConfirm(title, msg, cb) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      confirmCb = cb;
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    document.getElementById('confirm-cancel').onclick = () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.remove('flex');
+    };
+    document.getElementById('confirm-ok').onclick = () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.remove('flex');
+      if (confirmCb) confirmCb();
+    };
+
+    function openBackupModal() {
+      const m = document.getElementById('backup-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeBackupModal() {
+      const m = document.getElementById('backup-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 7. TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.className = `nav-btn px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+          on ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+        }`;
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.className = `mobile-nav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-[10px] font-bold transition ${
+          on ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-400'
+        }`;
+      });
+      if (tab === 'today') renderTodayTab();
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'plan') renderPlanTab();
+      if (tab === 'diet') renderDiet();
+    }
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    // =========================================================================
+    // 8. TAB 1: TODAY (GUIDED "DONE ✓ & NEXT →" AUTO-UPDATE ENGINE)
+    // =========================================================================
+    function syncAllDate(iso) {
+      if (iso < '2027-01-01') iso = '2027-01-01';
+      if (iso > '2027-12-31') iso = '2027-12-31';
+      activeDate = iso;
+      calMonth = Number(iso.slice(5, 7)) - 1;
+      calSelectedISO = iso;
+
+      // Sync 12M Plan week & day with selected date
+      const p = getDayPlan(iso);
+      planWeek = p.week;
+      planDow = p.dow;
+
+      renderTodayTab();
+      renderCalendar();
+      renderDiet();
+      renderPlanTab();
+    }
+
+    function shiftTodayDate(delta) {
+      syncAllDate(addDaysLocal(activeDate, delta));
+    }
+
+    function jumpToDefaultDate() {
+      syncAllDate(getDefault2027Date());
+    }
+
+    document.getElementById('btn-prev-day').addEventListener('click', () => shiftTodayDate(-1));
+    document.getElementById('btn-next-day').addEventListener('click', () => shiftTodayDate(1));
+    document.getElementById('btn-jump-default').addEventListener('click', jumpToDefaultDate);
+
+    document.getElementById('today-date-picker').addEventListener('change', e => {
+      if (e.target.value >= '2027-01-01' && e.target.value <= '2027-12-31') {
+        syncAllDate(e.target.value);
+      }
+    });
+
+    function renderTodayTab() {
+      document.getElementById('today-date-picker').value = activeDate;
+      const prevBtn = document.getElementById('btn-prev-day');
+      const nextBtn = document.getElementById('btn-next-day');
+      const jumpBtn = document.getElementById('btn-jump-default');
+      if (prevBtn) prevBtn.disabled = activeDate <= '2027-01-01';
+      if (nextBtn) nextBtn.disabled = activeDate >= '2027-12-31';
+      if (jumpBtn) jumpBtn.textContent = new Date().getFullYear() === 2027 ? 'Today' : '1 Jan';
+      const m = getDayMetrics(activeDate);
+      const p = m.plan;
+
+      document.getElementById('today-phase-pill').textContent = `${p.phase.short} (${p.phase.level}) • Week ${p.week}`;
+      document.getElementById('today-deload-pill').classList.toggle('hidden', !p.isDeload);
+      document.getElementById('today-day-label').textContent = p.dt.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('today-split-title').textContent = p.isRestDay ? 'Rest & Recovery Day' : p.split.name;
+      document.getElementById('today-micro-rule').textContent = p.isRestDay
+        ? 'No workout scheduled today — muscles grow during recovery!'
+        : `${p.micro.title} — ${p.micro.rule}`;
+
+      if (p.isRestDay) {
+        skipRestTimer();
+        document.getElementById('today-done-stat').textContent = 'Rest';
+        document.getElementById('today-cal-stat').innerHTML = `0 <span class="text-[11px] font-normal text-slate-400">kcal</span>`;
+        document.getElementById('today-min-stat').innerHTML = `0 <span class="text-[11px] font-normal text-slate-400">min</span>`;
+        document.getElementById('today-pct-text').textContent = 'Recovery Day';
+        document.getElementById('today-progress-bar').style.width = '100%';
+        document.getElementById('today-complete-banner').classList.add('hidden');
+        document.getElementById('today-exercises-list').innerHTML = `
+          <div class="card-bg border border-violet-500/40 rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex items-start gap-4">
+              <div class="w-14 h-14 rounded-2xl bg-violet-500/20 text-violet-300 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-couch text-2xl"></i>
+              </div>
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full bg-violet-500/20 border border-violet-500/30 text-violet-300 text-[10px] font-bold uppercase tracking-wider">Sunday Recovery</span>
+                <h3 class="text-xl sm:text-2xl font-extrabold text-white mt-1.5">Rest & Recovery Day</h3>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">Aaj koi exercise nahi hai. Apni body ko repair aur muscle rebuild karne ka poora time do taaki Monday se fresh energy ke saath train kar sako.</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="card-inner border border-slate-800 rounded-xl p-3.5 flex items-start gap-3">
+                <i class="fa-solid fa-person-walking text-emerald-400 mt-0.5 text-lg"></i>
+                <div>
+                  <h4 class="text-sm font-bold text-white">Light Walk & Stretching</h4>
+                  <p class="text-xs text-slate-400 mt-0.5">15–20 min easy walk + gentle full-body mobility stretch.</p>
+                </div>
+              </div>
+              <div class="card-inner border border-slate-800 rounded-xl p-3.5 flex items-start gap-3">
+                <i class="fa-solid fa-droplet text-cyan-400 mt-0.5 text-lg"></i>
+                <div>
+                  <h4 class="text-sm font-bold text-white">Hydration (3.5 L)</h4>
+                  <p class="text-xs text-slate-400 mt-0.5">Din bhar paani aur electrolytes maintain rakho.</p>
+                </div>
+              </div>
+              <div class="card-inner border border-slate-800 rounded-xl p-3.5 flex items-start gap-3">
+                <i class="fa-solid fa-bowl-food text-amber-400 mt-0.5 text-lg"></i>
+                <div>
+                  <h4 class="text-sm font-bold text-white">Hit Daily Protein Goal</h4>
+                  <p class="text-xs text-slate-400 mt-0.5">Rest day par bhi poora protein aur clean Indian meals lo.</p>
+                </div>
+              </div>
+              <div class="card-inner border border-slate-800 rounded-xl p-3.5 flex items-start gap-3">
+                <i class="fa-solid fa-moon text-violet-400 mt-0.5 text-lg"></i>
+                <div>
+                  <h4 class="text-sm font-bold text-white">7–8 Hours Quality Sleep</h4>
+                  <p class="text-xs text-slate-400 mt-0.5">Deep sleep se testosterone aur muscle recovery boost hoti hai.</p>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+              <p class="text-xs text-slate-400"><i class="fa-solid fa-circle-info text-violet-400 mr-1"></i>No workout timers or exercises scheduled for Sunday.</p>
+              <button type="button" onclick="shiftTodayDate(1)" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5">
+                Preview Monday's Workout <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const pct = m.total ? Math.round((m.doneCount / m.total) * 100) : 0;
+      document.getElementById('today-done-stat').textContent = `${m.doneCount} / ${m.total}`;
+      document.getElementById('today-cal-stat').innerHTML = `${m.cal} <span class="text-[11px] font-normal text-slate-400">kcal</span>`;
+      document.getElementById('today-min-stat').innerHTML = `${m.min} <span class="text-[11px] font-normal text-slate-400">min</span>`;
+      document.getElementById('today-pct-text').textContent = `${pct}%`;
+      document.getElementById('today-progress-bar').style.width = `${pct}%`;
+      document.getElementById('today-complete-banner').classList.toggle('hidden', !m.isComplete);
+
+      // Find first uncompleted exercise for Active Highlight
+      const nextIdx = p.exercises.findIndex(ex => !m.doneIds.includes(ex.id));
+
+      document.getElementById('today-exercises-list').innerHTML = p.exercises.map((ex, idx) => {
+        const isDone = m.doneIds.includes(ex.id);
+        const isActive = idx === nextIdx;
+        return `
+          <div id="ex-card-${ex.id}" class="card-bg border rounded-2xl p-3.5 sm:p-4 transition ${
+            isActive ? 'active-ex-card' : isDone ? 'border-emerald-500/30 bg-emerald-500/[0.04]' : 'border-slate-800'
+          }">
+            <div class="flex items-start sm:items-center gap-3.5">
+              <!-- 60 FPS Live Animation Thumbnail -->
+              <div class="mini-anim-box" onclick="openDemoModal('${ex.id}', '${ex.calcSets} × ${ex.calcReps}')" title="Watch Demo & Slow-Mo">
+                <canvas data-anim="${ex.anim}" width="96" height="72" class="block w-[96px] h-[72px]"></canvas>
+                <span class="absolute top-1 left-1 px-1 rounded bg-slate-950/80 text-[8px] font-extrabold text-emerald-400 flex items-center gap-0.5">
+                  <span class="w-1 h-1 rounded-full bg-emerald-400 live-dot"></span>LIVE
+                </span>
+              </div>
+
+              <!-- Exercise Info -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${isActive ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold">UP NEXT</span>' : ''}
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 text-[10px] font-bold">${ex.muscle}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">Lvl ${ex.lvl}</span>
+                </div>
+                <h4 class="text-sm sm:text-base font-extrabold mt-1 ${isDone ? 'text-slate-400 line-through' : 'text-white'}">${idx + 1}. ${ex.name}</h4>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] text-slate-300">
+                  <span class="font-bold text-emerald-400">${ex.calcSets} × ${ex.calcReps}</span>
+                  <span>Tempo: ${ex.tempo}</span>
+                  <span>Rest: ${ex.restSec ? ex.restSec + 's' : '—'}</span>
+                  <span class="text-amber-300">~${ex.calcCal} kcal</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Row -->
+            <div class="flex items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-800/80">
+              <button onclick="openDemoModal('${ex.id}', '${ex.calcSets} × ${ex.calcReps}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-play"></i> Demo
+              </button>
+
+              ${isDone ? `
+                <button onclick="toggleExerciseDone('${ex.id}', false)" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-rose-500/20 border border-emerald-500/40 text-emerald-300 hover:text-rose-300 text-xs font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-check-double"></i> Done (Tap to Undo)
+                </button>
+              ` : `
+                <button onclick="completeAndNext('${ex.id}', ${ex.restSec}, ${idx})" class="flex-1 sm:flex-none px-4 py-2 rounded-xl ${
+                  isActive ? 'bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 shadow-lg shadow-emerald-500/20' : 'bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/40'
+                } font-extrabold text-xs transition flex items-center justify-center gap-1.5">
+                  Done ✓ & Next →
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function completeAndNext(exId, restSeconds, idx) {
+      const dayData = getDayData(activeDate);
+      if (!dayData.doneEx.includes(exId)) {
+        dayData.doneEx.push(exId);
+      }
+      saveState();
+      renderTodayTab();
+
+      const m = getDayMetrics(activeDate);
+      if (m.isComplete) {
+        skipRestTimer();
+        playBeep();
+        showToast('Workout Complete! Daily log auto-saved.');
+      } else {
+        showToast('Saved! Moving to next exercise.', 'info');
+        if (restSeconds > 0) startFloatingRest(restSeconds);
+        const nextEx = m.plan.exercises.find(ex => !m.doneIds.includes(ex.id));
+        if (nextEx) {
+          setTimeout(() => {
+            const el = document.getElementById(`ex-card-${nextEx.id}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 120);
+        }
+      }
+    }
+
+    function toggleExerciseDone(exId, markDone) {
+      const dayData = getDayData(activeDate);
+      if (markDone && !dayData.doneEx.includes(exId)) dayData.doneEx.push(exId);
+      else if (!markDone) dayData.doneEx = dayData.doneEx.filter(id => id !== exId);
+      saveState();
+      renderTodayTab();
+      showToast(markDone ? 'Marked done!' : 'Exercise unchecked', 'info');
+    }
+
+    // Session Timer
+    const fmtSW = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    function toggleSessionTimer() {
+      const btn = document.getElementById('today-sw-toggle');
+      if (swInt) {
+        clearInterval(swInt); swInt = null;
+        btn.innerHTML = '<i class="fa-solid fa-play"></i> Resume';
+        btn.className = 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs transition';
+      } else {
+        btn.innerHTML = '<i class="fa-solid fa-pause"></i> Pause';
+        btn.className = 'px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 font-extrabold text-xs transition';
+        swInt = setInterval(() => { swSec++; document.getElementById('today-sw-display').textContent = fmtSW(swSec); }, 1000);
+      }
+    }
+    function resetSessionTimer() {
+      clearInterval(swInt); swInt = null; swSec = 0;
+      document.getElementById('today-sw-display').textContent = '00:00';
+      const btn = document.getElementById('today-sw-toggle');
+      btn.innerHTML = '<i class="fa-solid fa-play"></i> Start';
+      btn.className = 'px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition';
+    }
+
+    // Floating Auto Rest Timer
+    function startFloatingRest(sec) {
+      clearInterval(restInt);
+      restSec = sec; restTotal = sec;
+      const bar = document.getElementById('floating-rest-bar');
+      bar.classList.remove('hidden');
+      updateRestUI();
+      restInt = setInterval(() => {
+        restSec--;
+        updateRestUI();
+        if (restSec <= 0) {
+          skipRestTimer();
+          playBeep();
+          showToast('Rest complete! Start your next exercise!', 'success');
+        }
+      }, 1000);
+    }
+    function addRestSeconds(extra) {
+      restSec += extra; restTotal = Math.max(restTotal, restSec);
+      updateRestUI();
+    }
+    function skipRestTimer() {
+      clearInterval(restInt); restInt = null;
+      document.getElementById('floating-rest-bar').classList.add('hidden');
+    }
+    function updateRestUI() {
+      document.getElementById('rest-countdown-text').textContent = `${Math.max(0, restSec)}s`;
+      document.getElementById('rest-progress-fill').style.width = `${Math.max(0, Math.min(100, (restSec / restTotal) * 100))}%`;
+    }
+
+    // =========================================================================
+    // 9. TAB 2: DASHBOARD & INTERACTIVE CHARTS
+    // =========================================================================
+    function getAllLoggedDays() {
+      return Object.keys(appState.days)
+        .filter(iso => iso >= '2027-01-01' && iso <= '2027-12-31')
+        .map(iso => getDayMetrics(iso))
+        .filter(m => m.doneCount > 0)
+        .sort((a, b) => a.iso.localeCompare(b.iso));
+    }
+
+    function calcStreak(logged) {
+      if (!logged.length) return 0;
+      const dates = logged.map(m => m.iso).reverse();
+      let s = 1;
+      for (let i = 0; i < dates.length - 1; i++) {
+        const diff = Math.round((parseLocalISO(dates[i]) - parseLocalISO(dates[i + 1])) / 86400000);
+        if (diff === 1) s++; else break;
+      }
+      return s;
+    }
+
+    function setChartRange(r) { chartRange = r; renderDashboard(); }
+
+    function renderDashboard() {
+      const logged = getAllLoggedDays();
+      const totCal = logged.reduce((s, m) => s + m.cal, 0);
+      const totMin = logged.reduce((s, m) => s + m.min, 0);
+
+      document.getElementById('kpi-streak').innerHTML = `${calcStreak(logged)} <span class="text-xs font-normal text-slate-400">days</span>`;
+      document.getElementById('kpi-days').textContent = logged.length;
+      document.getElementById('kpi-calories').innerHTML = `${totCal.toLocaleString()} <span class="text-xs font-normal text-slate-400">kcal</span>`;
+      document.getElementById('kpi-time').innerHTML = `${totMin.toLocaleString()} <span class="text-xs font-normal text-slate-400">mins</span>`;
+
+      document.querySelectorAll('.chart-range-btn').forEach(b => {
+        const on = b.dataset.range === chartRange;
+        b.className = `chart-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
+      });
+
+      const calBox = document.getElementById('calories-chart-box');
+      const durBox = document.getElementById('duration-chart-box');
+
+      if (!logged.length) {
+        const emptyHTML = `<div class="h-44 flex flex-col items-center justify-center text-center card-inner rounded-xl border border-slate-800 p-4">
+          <i class="fa-solid fa-chart-column text-2xl text-slate-700 mb-2"></i>
+          <p class="text-xs text-slate-400">Mark exercises <span class="text-emerald-400 font-bold">Done ✓</span> in the Today tab to see live charts!</p>
+        </div>`;
+        calBox.innerHTML = emptyHTML;
+        durBox.innerHTML = emptyHTML;
+      } else {
+        // Calories Chart
+        let bars = [];
+        if (chartRange === '7d') {
+          bars = logged.slice(-7).map(m => ({ label: m.iso.slice(5), val: m.cal, sub: `${m.min}m`, col: '#10B981' }));
+        } else if (chartRange === 'month') {
+          const mPrefix = activeDate.slice(0, 7);
+          bars = logged.filter(m => m.iso.startsWith(mPrefix)).map(m => ({ label: m.iso.slice(8), val: m.cal, sub: `${m.min}m`, col: '#06B6D4' }));
+          if (!bars.length) bars = logged.slice(-10).map(m => ({ label: m.iso.slice(5), val: m.cal, sub: `${m.min}m`, col: '#06B6D4' }));
+        } else {
+          const mCal = Array(12).fill(0), mDays = Array(12).fill(0);
+          logged.forEach(m => { const idx = Number(m.iso.slice(5, 7)) - 1; mCal[idx] += m.cal; mDays[idx]++; });
+          bars = mCal.map((v, i) => ({ label: MONTHS_SHORT[i], val: v, sub: `${mDays[i]}d`, col: PHASES[Math.floor(i / 3)].color }));
+        }
+
+        const maxV = Math.max(250, ...bars.map(b => b.val));
+        const W = 700, H = 210, pad = 28, bw = (W - pad * 2) / Math.max(1, bars.length);
+        let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[460px] h-52">`;
+        bars.forEach((b, i) => {
+          const h = (b.val / maxV) * 145;
+          const rw = Math.min(42, Math.max(14, bw - 12));
+          const x = pad + i * bw + (bw - rw) / 2;
+          const y = 170 - h;
+          svg += `<rect x="${x}" y="${y}" width="${rw}" height="${Math.max(2, h)}" rx="6" fill="${b.val > 0 ? b.col : '#1e293b'}"/>`;
+          if (b.val > 0) svg += `<text x="${x + rw / 2}" y="${y - 6}" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="700">${b.val}</text>`;
+          svg += `<text x="${x + rw / 2}" y="190" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">${b.label}</text>`;
+          svg += `<text x="${x + rw / 2}" y="204" text-anchor="middle" fill="#64748b" font-size="9">${b.sub}</text>`;
+        });
+        svg += `</svg>`;
+        calBox.innerHTML = svg;
+
+        // Duration Chart (Recent 7)
+        const rec = logged.slice(-7);
+        const maxM = Math.max(30, ...rec.map(r => r.min));
+        const W2 = 460, H2 = 180, bw2 = (W2 - 40) / Math.max(1, rec.length);
+        let svg2 = `<svg viewBox="0 0 ${W2} ${H2}" class="w-full min-w-[340px] h-44">`;
+        rec.forEach((r, i) => {
+          const h = (r.min / maxM) * 115;
+          const rw = Math.min(36, Math.max(14, bw2 - 12));
+          const x = 20 + i * bw2 + (bw2 - rw) / 2;
+          const y = 142 - h;
+          svg2 += `<rect x="${x}" y="${y}" width="${rw}" height="${Math.max(3, h)}" rx="6" fill="#06B6D4"/>`;
+          svg2 += `<text x="${x + rw / 2}" y="${y - 5}" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="700">${r.min}m</text>`;
+          svg2 += `<text x="${x + rw / 2}" y="162" text-anchor="middle" fill="#94a3b8" font-size="10">${r.iso.slice(5)}</text>`;
+        });
+        svg2 += `</svg>`;
+        durBox.innerHTML = svg2;
+      }
+
+      // Muscle Breakdown
+      const mCounts = { Abs: 0, Shoulders: 0, Triceps: 0, Back: 0, Legs: 0 };
+      logged.forEach(m => {
+        m.plan.exercises.forEach(ex => {
+          if (m.doneIds.includes(ex.id) && mCounts[ex.muscle] !== undefined) mCounts[ex.muscle]++;
+        });
+      });
+      const maxC = Math.max(1, ...Object.values(mCounts));
+      const mCols = { Abs: '#10B981', Shoulders: '#06B6D4', Triceps: '#F59E0B', Back: '#A78BFA', Legs: '#F43F5E' };
+      document.getElementById('muscle-breakdown-box').innerHTML = Object.entries(mCounts).map(([name, cnt]) => `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-slate-200">${name}</span>
+            <span class="text-slate-400">${cnt} exercises done</span>
+          </div>
+          <div class="w-full h-2.5 card-inner rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all" style="width:${Math.round((cnt / maxC) * 100)}%; background:${mCols[name]}"></div>
+          </div>
+        </div>
+      `).join('');
+
+      // Recent History
+      const histBox = document.getElementById('recent-history-list');
+      if (!logged.length) {
+        histBox.innerHTML = `<p class="text-xs text-slate-500">No workouts completed yet.</p>`;
+      } else {
+        histBox.innerHTML = [...logged].reverse().slice(0, 12).map(m => `
+          <div onclick="openDateInToday('${m.iso}')" class="cursor-pointer card-inner border border-slate-800 hover:border-emerald-500/40 rounded-xl p-3 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <p class="text-xs font-bold ${m.isComplete ? 'text-emerald-400' : 'text-amber-400'}">${m.iso} • ${m.doneCount}/${m.total} Exercises • ${m.cal} kcal • ${m.min}m</p>
+              <p class="text-sm font-bold text-white truncate">${m.plan.split.name}</p>
+            </div>
+            <i class="fa-solid fa-chevron-right text-slate-500 text-xs"></i>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openDateInToday(iso) {
+      syncAllDate(iso);
+      switchTab('today');
+    }
+
+    // =========================================================================
+    // 10. TAB 3: ALL 12 MONTHS 2027 CALENDAR
+    // =========================================================================
+    function initCalDropdown() {
+      document.getElementById('cal-month-dropdown').innerHTML = MONTHS_2027.map((m, i) => `<option value="${i}">${m} 2027</option>`).join('');
+    }
+    function setCalMonth(m) { calMonth = (m + 12) % 12; renderCalendar(); }
+    function changeCalMonth(d) { setCalMonth(calMonth + d); }
+
+    function renderCalendar() {
+      document.getElementById('cal-month-dropdown').value = calMonth;
+
+      // 12-Month Mini Heatmap
+      document.getElementById('cal-12m-grid').innerHTML = MONTHS_SHORT.map((m, i) => {
+        const prefix = `2027-${String(i + 1).padStart(2, '0')}`;
+        const cnt = Object.keys(appState.days).filter(k => k.startsWith(prefix) && (appState.days[k].doneEx || []).length > 0).length;
+        const ph = PHASES[Math.floor(i / 3)];
+        const on = i === calMonth;
+        return `
+          <button onclick="setCalMonth(${i})" class="p-2 rounded-xl border text-center transition ${
+            on ? 'bg-emerald-500/15 border-emerald-400 ring-1 ring-emerald-400' : 'card-inner border-slate-800 hover:border-slate-600'
+          }">
+            <p class="text-xs font-extrabold text-white">${m}</p>
+            <p class="text-[10px] font-bold mt-0.5" style="color:${ph.color}">${cnt}d</p>
+          </button>
+        `;
+      }).join('');
+
+      const firstDow = new Date(2027, calMonth, 1).getDay();
+      const daysInMonth = new Date(2027, calMonth + 1, 0).getDate();
+      let html = '';
+      for (let i = 0; i < firstDow; i++) html += `<div class="min-h-[64px] rounded-xl card-inner/40 border border-slate-900"></div>`;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `2027-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const m = getDayMetrics(iso);
+        const sel = calSelectedISO === iso;
+
+        let cls = 'bg-slate-900/60 border-slate-800 hover:border-slate-600';
+        if (m.plan.isRestDay) cls = 'bg-violet-500/10 border-violet-500/35';
+        else if (m.isComplete) cls = 'bg-emerald-500/20 border-emerald-500/60';
+        else if (m.isPartial) cls = 'bg-amber-500/20 border-amber-500/60';
+        if (sel) cls += ' ring-2 ring-cyan-400';
+
+        html += `
+          <button onclick="syncAllDate('${iso}')" class="min-h-[64px] p-1.5 rounded-xl border text-left flex flex-col justify-between transition ${cls}">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs font-extrabold ${m.plan.isRestDay ? 'text-violet-300' : 'text-white'}">${d}</span>
+              ${m.plan.isRestDay ? '<i class="fa-solid fa-moon text-[10px] text-violet-400"></i>' : m.isComplete ? '<i class="fa-solid fa-check text-[10px] text-emerald-400"></i>' : m.isPartial ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : ''}
+            </div>
+            <div class="w-full">
+              <p class="text-[9px] font-semibold ${m.plan.isRestDay ? 'text-violet-300' : 'text-slate-400'} truncate">${m.plan.isRestDay ? 'Rest Day' : m.plan.split.muscles[0]}</p>
+              ${!m.plan.isRestDay && m.doneCount > 0 ? `<p class="text-[9px] font-bold text-emerald-300">${m.cal}k</p>` : ''}
+            </div>
+          </button>
+        `;
+      }
+      document.getElementById('cal-days-grid').innerHTML = html;
+      renderCalInspector();
+    }
+
+    function renderCalInspector() {
+      const m = getDayMetrics(calSelectedISO);
+      const p = m.plan;
+      if (p.isRestDay) {
+        document.getElementById('cal-inspector').innerHTML = `
+          <div class="space-y-3">
+            <div>
+              <span class="text-xs font-bold uppercase text-violet-400">${p.dt.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              <h3 class="text-lg font-extrabold text-white mt-0.5">Rest & Recovery Day</h3>
+              <p class="text-xs text-violet-300 font-semibold">${p.phase.name} • Week ${p.week}</p>
+            </div>
+            <div class="card-inner border border-violet-500/30 rounded-xl p-4 space-y-2 text-xs text-slate-300">
+              <p class="font-bold text-violet-300"><i class="fa-solid fa-couch mr-1.5"></i>No Workout Scheduled</p>
+              <p>• 15–20 min light walk & stretching</p>
+              <p>• 3.5 L hydration + daily protein goal</p>
+              <p>• 7–8 hours deep sleep for muscle growth</p>
+            </div>
+          </div>
+          <button onclick="openDateInToday('${calSelectedISO}')" class="w-full py-2.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-extrabold text-xs transition">
+            Open Rest Day in Today Tab →
+          </button>
+        `;
+        return;
+      }
+      document.getElementById('cal-inspector').innerHTML = `
+        <div class="space-y-3">
+          <div>
+            <span class="text-xs font-bold uppercase text-cyan-400">${p.dt.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            <h3 class="text-lg font-extrabold text-white mt-0.5">${p.split.name}</h3>
+            <p class="text-xs text-emerald-400 font-semibold">${p.phase.name} • Week ${p.week}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="card-inner border border-slate-800 rounded-xl p-2">
+              <p class="text-[10px] text-slate-400">Done</p>
+              <p class="text-sm font-extrabold text-white">${m.doneCount}/${m.total}</p>
+            </div>
+            <div class="card-inner border border-slate-800 rounded-xl p-2">
+              <p class="text-[10px] text-slate-400">Calories</p>
+              <p class="text-sm font-extrabold text-amber-400">${m.cal}</p>
+            </div>
+            <div class="card-inner border border-slate-800 rounded-xl p-2">
+              <p class="text-[10px] text-slate-400">Time</p>
+              <p class="text-sm font-extrabold text-cyan-400">${m.min}m</p>
+            </div>
+          </div>
+          <div class="card-inner border border-slate-800 rounded-xl p-3 space-y-1.5">
+            <span class="text-xs font-bold text-slate-300">Exercises</span>
+            <ul class="text-xs space-y-1">
+              ${p.exercises.map(ex => {
+                const ok = m.doneIds.includes(ex.id);
+                return `<li class="${ok ? 'text-emerald-300 font-semibold' : 'text-slate-400'}">
+                  <i class="fa-solid ${ok ? 'fa-circle-check text-emerald-400' : 'fa-circle text-slate-700'} mr-1.5 text-[10px]"></i>${ex.name} (${ex.calcSets}×${ex.calcReps})
+                </li>`;
+              }).join('')}
+            </ul>
+          </div>
+        </div>
+        <button onclick="openDateInToday('${calSelectedISO}')" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+          Open This Day in Today Tab →
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // 11. TAB 4: 12M PLAN BROWSER
+    // =========================================================================
+    function initPlanSelectors() {
+      const mSel = document.getElementById('plan-month-select');
+      mSel.innerHTML = MONTHS_2027.map((m, i) => `<option value="${i}">${m} 2027</option>`).join('');
+      mSel.onchange = () => {
+        planWeek = Math.min(52, Math.floor((new Date(2027, Number(mSel.value), 1) - new Date(2027, 0, 1)) / (86400000 * 7)) + 1);
+        renderPlanTab();
+      };
+      const wSel = document.getElementById('plan-week-select');
+      wSel.innerHTML = Array.from({ length: 52 }, (_, i) => {
+        const w = i + 1;
+        const ph = PHASES.find(p => w >= p.weeks[0] && w <= p.weeks[1]);
+        const dl = (w === 13 || w === 26 || w === 39 || w === 52) ? ' [Deload]' : '';
+        return `<option value="${w}">Week ${w} — ${ph.short}${dl}</option>`;
+      }).join('');
+      wSel.onchange = () => { planWeek = Number(wSel.value); renderPlanTab(); };
+    }
+
+    function renderPlanTab() {
+      const iso = getDateForWeekAndDow(planWeek, planDow);
+      const p = getPlanForDate(iso);
+      document.getElementById('plan-week-select').value = planWeek;
+      document.getElementById('plan-month-select').value = p.dt.getMonth();
+
+      document.getElementById('phase-cards').innerHTML = PHASES.map(ph => {
+        const active = ph.id === p.phase.id;
+        return `
+          <button onclick="planWeek=${ph.weeks[0]}; renderPlanTab();" class="text-left p-4 rounded-2xl border transition ${
+            active ? 'card-bg border-emerald-400 ring-1 ring-emerald-400/50' : 'card-bg border-slate-800 hover:border-slate-600'
+          }">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase" style="color:${ph.color}">${ph.months}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${ph.badgeCls}">${ph.level}</span>
+            </div>
+            <h3 class="text-sm font-extrabold text-white">${ph.name}</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Weeks ${ph.weeks[0]}–${ph.weeks[1]}</p>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('plan-week-progression').innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-extrabold text-emerald-300">${p.micro.title}</span>
+          <span class="text-slate-300">• ${p.micro.rule}</span>
+        </div>
+      `;
+
+      document.getElementById('plan-day-pills').innerHTML = DAYS_NAME.map((dName, dow) => {
+        const active = dow === planDow;
+        const isSun = dow === 0;
+        return `
+          <button onclick="planDow=${dow}; renderPlanTab();" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+            active
+              ? (isSun ? 'bg-violet-500 border-violet-400 text-slate-950' : 'bg-emerald-500 border-emerald-400 text-slate-950')
+              : 'card-bg border-slate-800 text-slate-300 hover:border-slate-600'
+          }">${dName.slice(0, 3)}${isSun ? ' (Rest)' : ''}</button>
+        `;
+      }).join('');
+
+      document.getElementById('plan-day-content').innerHTML = p.isRestDay ? `
+        <div class="card-bg border border-violet-500/40 rounded-2xl p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase text-violet-400">Week ${planWeek} • Sunday (${iso})</span>
+              <h3 class="text-xl font-extrabold text-white mt-0.5">Rest & Recovery Day</h3>
+            </div>
+            <button onclick="openDateInToday('${iso}')" class="px-3.5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-extrabold text-xs transition">
+              View in Today Tab →
+            </button>
+          </div>
+          <p class="text-sm text-slate-300">Every Sunday is a strict rest day across all 12 months. Focus on light walking, gentle stretching, 3.5 L water, hitting your protein goal, and 7–8 hours of sleep.</p>
+        </div>
+      ` : `
+        <div class="card-bg border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+            <div>
+              <span class="text-xs font-bold uppercase text-cyan-400">Week ${planWeek} • ${DAYS_NAME[planDow]} (${iso})</span>
+              <h3 class="text-xl font-extrabold text-white mt-0.5">${p.split.name}</h3>
+            </div>
+            <button onclick="openDateInToday('${iso}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+              Start This Workout →
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${p.exercises.map(ex => `
+              <div class="card-inner border border-slate-800 rounded-xl p-3 flex items-center gap-3.5">
+                <div class="mini-anim-box" onclick="openDemoModal('${ex.id}', '${ex.calcSets} × ${ex.calcReps}')">
+                  <canvas data-anim="${ex.anim}" width="96" height="72" class="block w-[96px] h-[72px]"></canvas>
+                  <span class="absolute top-1 left-1 px-1 rounded bg-slate-950/80 text-[8px] font-extrabold text-emerald-400">LIVE</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h4 class="text-sm font-extrabold text-white truncate">${ex.name}</h4>
+                  <p class="text-xs text-emerald-400 font-bold mt-0.5">${ex.calcSets} × ${ex.calcReps} • Rest ${ex.restSec ? ex.restSec + 's' : '—'}</p>
+                  <button onclick="openDemoModal('${ex.id}', '${ex.calcSets} × ${ex.calcReps}')" class="mt-1.5 text-[11px] font-bold text-cyan-400 hover:text-cyan-300">
+                    <i class="fa-solid fa-circle-play mr-1"></i>Demo & Cues
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. TAB 5: BODYWEIGHT-ADAPTIVE INDIAN DIET (AUTO-SAVED PER DATE)
+    // =========================================================================
+    function jumpDietToDow(targetDow) {
+      const curDow = parseLocalISO(activeDate).getDay();
+      const diff = targetDow - curDow;
+      let nextISO = addDaysLocal(activeDate, diff);
+      if (nextISO < '2027-01-01') nextISO = addDaysLocal(nextISO, 7);
+      if (nextISO > '2027-12-31') nextISO = addDaysLocal(nextISO, -7);
+      syncAllDate(nextISO);
+    }
+
+    function renderDiet() {
+      const activeDow = parseLocalISO(activeDate).getDay();
+      document.getElementById('diet-date-badge').textContent = `${DAYS_NAME[activeDow].slice(0, 3)}, ${activeDate}`;
+      document.getElementById('diet-day-focus').textContent = DIET_DAY_FOCUS[activeDow];
+      document.getElementById('diet-day-pills').innerHTML = DAYS_NAME.map((dName, dow) => {
+        const on = dow === activeDow;
+        const isSun = dow === 0;
+        return `<button type="button" onclick="jumpDietToDow(${dow})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+          on
+            ? (isSun ? 'bg-violet-500 border-violet-400 text-slate-950' : 'bg-emerald-500 border-emerald-400 text-slate-950')
+            : 'card-inner border-slate-700 text-slate-300 hover:border-slate-500'
+        }">${dName.slice(0, 3)}</button>`;
+      }).join('');
+
+      document.querySelectorAll('.diet-btn').forEach(b => {
+        const on = b.dataset.diet === appState.dietPref;
+        b.className = `diet-btn px-4 py-2 rounded-lg text-xs font-bold transition ${on ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'}`;
+      });
+
+      const bw = appState.bodyweight;
+      const targetKcal = Math.max(2200, Math.min(3000, Math.round(bw * 36 + 340)));
+      const targetPro = Math.round(bw * 1.7);
+      document.getElementById('bw-slider').value = bw;
+      document.getElementById('bw-value').textContent = `${bw} kg`;
+      document.getElementById('target-kcal-lbl').textContent = `${targetKcal.toLocaleString()} kcal`;
+      document.getElementById('target-pro-lbl').textContent = `${targetPro} g`;
+
+      const dayData = getDayData(activeDate);
+      const meals = getDietMealsForDate(activeDate, appState.dietPref);
+      let dCal = 0, dPro = 0;
+      meals.forEach((m, i) => { if (dayData.meals.includes(i)) { dCal += m.kcal; dPro += m.pro; } });
+
+      document.getElementById('diet-comp-text').textContent = `${dayData.meals.length} / ${meals.length} meals`;
+      document.getElementById('diet-comp-bar').style.width = `${Math.round((dayData.meals.length / meals.length) * 100)}%`;
+      document.getElementById('diet-cal-text').textContent = `${dCal.toLocaleString()} / ${targetKcal.toLocaleString()}`;
+      document.getElementById('diet-cal-bar').style.width = `${Math.min(100, Math.round((dCal / targetKcal) * 100))}%`;
+      document.getElementById('diet-pro-text').textContent = `${dPro}g / ${targetPro}g`;
+      document.getElementById('diet-pro-bar').style.width = `${Math.min(100, Math.round((dPro / targetPro) * 100))}%`;
+
+      document.getElementById('diet-meals-grid').innerHTML = meals.map((m, i) => {
+        const on = dayData.meals.includes(i);
+        return `
+          <div onclick="toggleMeal(${i})" class="cursor-pointer card-bg border rounded-2xl p-4 transition flex flex-col justify-between ${
+            on ? 'border-emerald-500/60 bg-emerald-500/5' : 'border-slate-800 hover:border-slate-700'
+          }">
+            <div class="flex items-start justify-between gap-3 mb-2">
+              <div>
+                <span class="text-xs font-bold text-cyan-400">${m.time}</span>
+                <h4 class="text-base font-extrabold text-white mt-0.5">${m.title}</h4>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border ${on ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'card-inner border-slate-700 text-slate-400'}">
+                ${on ? 'Done ✓' : 'Mark Done'}
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-3">${m.items}</p>
+            <div class="flex items-center gap-3 pt-2.5 border-t border-slate-800 text-xs font-bold">
+              <span class="text-amber-300"><i class="fa-solid fa-fire mr-1"></i>${m.kcal} kcal</span>
+              <span class="text-emerald-400"><i class="fa-solid fa-drumstick-bite mr-1"></i>${m.pro}g Protein</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const w = dayData.waterMl || 0;
+      document.getElementById('water-text').textContent = `${(w / 1000).toFixed(2)} L`;
+      document.getElementById('water-bar').style.width = `${Math.min(100, Math.round((w / 3500) * 100))}%`;
+    }
+
+    function toggleMeal(i) {
+      const dayData = getDayData(activeDate);
+      dayData.meals = dayData.meals.includes(i) ? dayData.meals.filter(x => x !== i) : [...dayData.meals, i];
+      saveState(); renderDiet();
+    }
+    function addWater(d) {
+      const dayData = getDayData(activeDate);
+      dayData.waterMl = Math.max(0, Math.min(5000, (dayData.waterMl || 0) + d));
+      saveState(); renderDiet();
+    }
+
+    document.getElementById('bw-slider').addEventListener('input', e => {
+      appState.bodyweight = Number(e.target.value);
+      saveState(); renderDiet();
+    });
+    document.querySelectorAll('.diet-btn').forEach(b => b.addEventListener('click', () => {
+      appState.dietPref = b.dataset.diet;
+      saveState(); renderDiet();
+    }));
+
+    // =========================================================================
+    // 13. BACKUP / RESTORE JSON, SAMPLE DATA & RESET
+    // =========================================================================
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `fittrack-2027-backup-${activeDate}.json`;
+      a.click();
+      showToast('Backup JSON downloaded!');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && typeof parsed.days === 'object') {
+            appState = { days: parsed.days, dietPref: parsed.dietPref || 'veg', bodyweight: parsed.bodyweight || 58 };
+            saveState();
+            renderTodayTab(); renderDashboard(); renderCalendar(); renderDiet();
+            closeBackupModal();
+            showToast('Backup restored successfully!');
+          } else {
+            showToast('Invalid backup file', 'danger');
+          }
+        } catch (err) {
+          showToast('Could not read JSON file', 'danger');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSampleData() {
+      const sampleDates = [
+        '2027-01-01','2027-01-02','2027-01-04','2027-01-05','2027-01-06','2027-01-08','2027-01-09','2027-01-11','2027-01-13','2027-01-15',
+        '2027-02-01','2027-02-03','2027-02-05','2027-02-08','2027-02-10','2027-02-12','2027-02-15',
+        '2027-03-01','2027-03-03','2027-03-05','2027-03-08','2027-03-10'
+      ];
+      sampleDates.forEach(iso => {
+        const p = getPlanForDate(iso);
+        appState.days[iso] = { doneEx: p.exercises.map(e => e.id), meals: [0, 1, 2, 3, 4], waterMl: 3000 };
+      });
+      saveState();
+      renderTodayTab(); renderDashboard(); renderCalendar(); renderDiet();
+      showToast('Loaded Jan–Mar 2027 sample data!');
+    }
+
+    function promptResetAll() {
+      showConfirm('Reset All 2027 Data', 'Clear all saved workouts, meals, and water logs?', () => {
+        appState.days = {};
+        saveState();
+        renderTodayTab(); renderDashboard(); renderCalendar(); renderDiet();
+        showToast('All data reset for Jan 1, 2027!', 'info');
+      });
+    }
+
+    // =========================================================================
+    // 14. INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        loadState();
+        initPlanSelectors();
+        initCalDropdown();
+        syncAllDate(activeDate);
+        switchTab('today');
+        requestAnimationFrame(animLoop);
+      } catch (err) {
+        console.error('FitTrack init error:', err);
+        showToast('Startup error: ' + err.message, 'danger');
+      }
+    });
+  </script>
+</body>
+</html>
